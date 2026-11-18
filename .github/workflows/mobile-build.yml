@@ -1,0 +1,126 @@
+name: Compilar apps nativas (Android/iOS)
+
+# Compila las apps nativas (Capacitor, carpetas android/ y ios/) que envuelven el sitio en
+# producción (www.supercasamx.com) en un cascarón instalable para las tiendas. Se corre manual
+# por ahora (workflow_dispatch) — no en cada push, porque compilar no sirve de nada hasta tener
+# firma real configurada.
+#
+# Android: el runner de GitHub (ubuntu-latest) ya trae el SDK de Android instalado, así que el
+# APK de depuración (sin firmar) se genera solo, sin configuración extra. Para un .aab firmado
+# (requisito de Google Play) hace falta un keystore — ver el paso "Firmar para Play Store"
+# abajo, que se salta solo si no están los secrets.
+#
+# iOS: Xcode solo corre en macOS, por eso ese job usa macos-latest. Compilar un .ipa que Apple
+# acepte requiere un Apple Developer Program activo ($99 usd/año) y un certificado de firma — sin
+# esos secrets configurados, el job falla a propósito en un paso temprano con un mensaje claro,
+# en vez de generar un build que de todos modos no se puede instalar ni subir.
+on:
+  workflow_dispatch:
+    inputs:
+      platform:
+        description: "Qué compilar"
+        required: true
+        type: choice
+        options:
+          - android
+          - ios
+          - ambas
+
+permissions:
+  contents: read
+
+jobs:
+  android:
+    if: ${{ inputs.platform == 'android' || inputs.platform == 'ambas' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "21"
+
+      - name: Sincronizar proyecto nativo (Capacitor)
+        run: npx cap sync android
+
+      - name: Compilar APK de depuración (sin firmar)
+        working-directory: android
+        run: ./gradlew assembleDebug
+
+      - name: Firmar para Play Store (.aab release)
+        if: ${{ env.ANDROID_KEYSTORE_BASE64 != '' }}
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > android/app/release.keystore
+          cd android
+          ./gradlew bundleRelease \
+            -Pandroid.injected.signing.store.file=release.keystore \
+            -Pandroid.injected.signing.store.password="$ANDROID_KEYSTORE_PASSWORD" \
+            -Pandroid.injected.signing.key.alias="$ANDROID_KEY_ALIAS" \
+            -Pandroid.injected.signing.key.password="$ANDROID_KEY_PASSWORD"
+
+      - name: Subir APK de depuración
+        uses: actions/upload-artifact@v4
+        with:
+          name: supercasa-debug.apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+
+      - name: Subir .aab firmado (si se generó)
+        uses: actions/upload-artifact@v4
+        if: ${{ env.ANDROID_KEYSTORE_BASE64 != '' }}
+        with:
+          name: supercasa-release.aab
+          path: android/app/build/outputs/bundle/release/app-release.aab
+
+  ios:
+    if: ${{ inputs.platform == 'ios' || inputs.platform == 'ambas' }}
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Verificar que hay cuenta de Apple configurada
+        run: |
+          if [ -z "${{ secrets.APPLE_TEAM_ID }}" ]; then
+            echo "::error::Falta configurar los secrets de Apple (APPLE_TEAM_ID y el certificado de firma) en Settings > Secrets de este repo. Sin eso no se puede generar un .ipa que Apple acepte — ver docs/app-nativa.md."
+            exit 1
+          fi
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      - name: Sincronizar proyecto nativo (Capacitor)
+        run: npx cap sync ios
+
+      - name: Instalar dependencias de CocoaPods
+        working-directory: ios/App
+        run: pod install
+
+      # A partir de aquí falta la firma real (certificado .p12 + perfil de aprovisionamiento como
+      # secrets, importados a un keychain temporal) antes de poder correr `xcodebuild archive` y
+      # exportar un .ipa — se deja documentado en docs/app-nativa.md en vez de adivinar secrets
+      # que todavía no existen.
+      - name: Compilar (solo verificación, sin firma)
+        working-directory: ios/App
+        run: |
+          xcodebuild -workspace App.xcworkspace -scheme App -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' build

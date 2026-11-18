@@ -14,27 +14,57 @@ export default function LandingPage() {
           una maquetación propia (nunca calzaba exacto por ser otra tipografía/herramienta), el
           usuario prefirió esto. "Crear cuenta gratis" y "Ver cómo funciona" siguen funcionando
           via enlaces invisibles superpuestos en la posición de esos botones dentro de la imagen. */}
-      <section className="relative overflow-hidden">
-        <Image
-          src="/landing-hero-mockup.png"
-          alt="Tu casa, organizada y sin esfuerzo. Planea, compra y recibe tu súper, todo en un solo lugar. Productos de calidad, recetas y una casa más en orden. Bolsa de tela de SuperCasa llena de verduras, jitomates y pan, sobre una barra de cocina."
-          width={1260}
-          height={580}
-          className="h-auto w-full"
-          priority
-        />
-        <Link
-          href="/registro"
-          className="absolute"
-          style={{ left: "6.6%", top: "73.1%", width: "19.8%", height: "10.7%" }}
-          aria-label="Crear cuenta gratis"
-        />
-        <a
-          href="#como-funciona"
-          className="absolute"
-          style={{ left: "27.8%", top: "73.1%", width: "17.4%", height: "10.7%" }}
-          aria-label="Ver cómo funciona"
-        />
+      <section className="relative overflow-hidden bg-[#13331f]">
+        {/* En pantallas angostas la imagen completa (pensada para escritorio, 1260x580) deja el
+            texto ilegible si se encoge a lo ancho de la pantalla — aquí se recorta con
+            object-cover centrado en el texto/botones (lado izquierdo) en vez de mostrarla
+            completa achicada. Dos capas separadas (una por rango de pantalla) en vez de solo
+            cambiar el className de una, porque el recorte cambia qué parte de la imagen es
+            visible y por lo tanto dónde caen los botones reales superpuestos encima. */}
+        <div className="relative h-[360px] w-full sm:hidden">
+          <Image
+            src="/landing-hero-mockup.png"
+            alt="Tu casa, organizada y sin esfuerzo. Planea, compra y recibe tu súper, todo en un solo lugar. Productos de calidad, recetas y una casa más en orden. Bolsa de tela de SuperCasa llena de verduras, jitomates y pan, sobre una barra de cocina."
+            fill
+            className="object-cover object-[2%_50%]"
+            priority
+          />
+          <Link
+            href="/registro"
+            className="absolute"
+            style={{ left: "11.1%", top: "73.1%", width: "39.6%", height: "10.7%" }}
+            aria-label="Crear cuenta gratis"
+          />
+          <a
+            href="#como-funciona"
+            className="absolute"
+            style={{ left: "53.6%", top: "73.1%", width: "34.9%", height: "10.7%" }}
+            aria-label="Ver cómo funciona"
+          />
+        </div>
+
+        <div className="relative hidden sm:block">
+          <Image
+            src="/landing-hero-mockup.png"
+            alt="Tu casa, organizada y sin esfuerzo. Planea, compra y recibe tu súper, todo en un solo lugar. Productos de calidad, recetas y una casa más en orden. Bolsa de tela de SuperCasa llena de verduras, jitomates y pan, sobre una barra de cocina."
+            width={1260}
+            height={580}
+            className="h-auto w-full"
+            priority
+          />
+          <Link
+            href="/registro"
+            className="absolute"
+            style={{ left: "6.6%", top: "73.1%", width: "19.8%", height: "10.7%" }}
+            aria-label="Crear cuenta gratis"
+          />
+          <a
+            href="#como-funciona"
+            className="absolute"
+            style={{ left: "27.8%", top: "73.1%", width: "17.4%", height: "10.7%" }}
+            aria-label="Ver cómo funciona"
+          />
+        </div>
       </section>
 
       <div className="relative mx-auto flex max-w-[1400px] flex-col gap-16 px-6 py-12 sm:px-10 lg:px-16">

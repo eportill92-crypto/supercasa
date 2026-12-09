@@ -49,7 +49,15 @@ export const DEFAULT_RECIPE_CATEGORIES = [
   { name: "Comidas", emoji: "🍲", sortOrder: 1 },
   { name: "Cenas", emoji: "🌙", sortOrder: 2 },
   { name: "Snacks", emoji: "🍪", sortOrder: 3 },
-  { name: "Antiinflamatorio", emoji: "🥗", sortOrder: 4 },
+  { name: "Plato principal", emoji: "🍛", sortOrder: 4 },
+  { name: "Guarnición", emoji: "🥔", sortOrder: 5 },
+  { name: "Ensalada", emoji: "🥗", sortOrder: 6 },
+  { name: "Sopa", emoji: "🍜", sortOrder: 7 },
+  { name: "Postre", emoji: "🍰", sortOrder: 8 },
+  { name: "Pan y panadería", emoji: "🍞", sortOrder: 9 },
+  { name: "Salsa y aderezo", emoji: "🌶️", sortOrder: 10 },
+  { name: "Bebida", emoji: "🥤", sortOrder: 11 },
+  { name: "Antiinflamatorio", emoji: "🌿", sortOrder: 12 },
 ];
 
 export const MEAL_TYPE_TO_RECIPE_CATEGORY: Record<string, string> = {

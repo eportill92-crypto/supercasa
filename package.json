@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "next dev",
     "postinstall": "prisma generate",
-    "build": "prisma migrate resolve --applied 20260904001513_add_categories_and_brand && prisma migrate resolve --applied 20261111013328_add_landing_lead && prisma migrate deploy && next build",
+    "build": "prisma migrate deploy && next build",
     "start": "next start",
     "lint": "eslint",
     "db:push": "prisma db push",

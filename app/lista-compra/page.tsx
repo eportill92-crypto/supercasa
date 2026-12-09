@@ -7,15 +7,18 @@ import {
   listManualShoppingItems,
 } from "@/lib/actions/shopping-list";
 import { listProductCategories, createProductCategoryAction } from "@/lib/actions/categories";
+import { getRecurrenceReminders } from "@/lib/actions/recurrence";
 import ShoppingListActions from "@/components/ShoppingListActions";
+import RecurrenceReminders from "@/components/RecurrenceReminders";
 
 const QUICK_ADD_CATEGORIES = ["Higiene personal", "Limpieza del hogar", "Mascotas"];
 
 export default async function ListaCompraPage() {
-  const [rows, manualItems, categories] = await Promise.all([
+  const [rows, manualItems, categories, recurrenceReminders] = await Promise.all([
     computeShoppingListWithCategory(),
     listManualShoppingItems(),
     listProductCategories(),
+    getRecurrenceReminders(),
   ]);
 
   const quickCategories = categories.filter((c) => QUICK_ADD_CATEGORIES.includes(c.name));
@@ -30,6 +33,8 @@ export default async function ListaCompraPage() {
           La Comer.
         </p>
       </div>
+
+      <RecurrenceReminders rows={recurrenceReminders} />
 
       <section className="card">
         {rows.length === 0 ? (

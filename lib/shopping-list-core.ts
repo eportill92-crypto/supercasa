@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { getMonday, addDays } from "@/lib/date-utils";
+import { normalizeIngredientName } from "@/lib/ingredient-normalize";
 
 export type ShoppingListRow = {
   productId: string;
@@ -62,19 +63,24 @@ export async function computeShoppingListForUser(userId: string): Promise<Shoppi
   }
 
   // Ingredientes de las comidas planeadas esta semana que aún no se preparan, sumados por
-  // nombre (una receta puede repetirse en varios días) y escalados según las porciones reales.
-  const neededByName = new Map<string, { unit: string; quantity: number }>();
+  // nombre normalizado (una receta puede repetirse en varios días, y "cubos de aguacate" /
+  // "aguacate picado" / "aguacate" deben sumarse en vez de duplicarse — ver
+  // lib/ingredient-normalize.ts) y escalados según las porciones reales.
+  const neededByKey = new Map<string, { name: string; unit: string; quantity: number }>();
   for (const entry of plannedEntries) {
     const scale = entry.servings / entry.recipe.servings;
     for (const ing of entry.recipe.ingredients) {
-      const prev = neededByName.get(ing.name);
+      const key = normalizeIngredientName(ing.name);
+      const prev = neededByKey.get(key);
       const qty = ing.quantity * scale;
+      // El nombre que se muestra/guarda es el primero que se vio para esa clave normalizada
+      // (más corto o no, pero consistente entre corridas mientras no cambien las recetas).
       if (prev) prev.quantity += qty;
-      else neededByName.set(ing.name, { unit: ing.unit, quantity: qty });
+      else neededByKey.set(key, { name: ing.name, unit: ing.unit, quantity: qty });
     }
   }
 
-  for (const [name, { unit, quantity }] of neededByName) {
+  for (const { name, unit, quantity } of neededByKey.values()) {
     const product = await prisma.product.upsert({
       where: { userId_name: { userId, name } },
       update: {},

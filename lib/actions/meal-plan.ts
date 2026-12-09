@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { requireUserId } from "@/lib/session";
 import { addDays, type MealType } from "@/lib/date-utils";
+import { normalizeIngredientName } from "@/lib/ingredient-normalize";
 
 export async function getWeekMealPlan(weekStart: Date) {
   const userId = await requireUserId();
@@ -141,21 +142,22 @@ export async function getWeekPantryBasics(weekStart: Date): Promise<PantryBasicR
     include: { recipe: { include: { ingredients: true } } },
   });
 
-  const byName = new Map<string, { unit: string; quantity: number }>();
+  const byKey = new Map<string, { name: string; unit: string; quantity: number }>();
   for (const entry of entries) {
     const scale = entry.servings / entry.recipe.servings;
     for (const ing of entry.recipe.ingredients) {
       const lower = ing.name.toLowerCase();
       if (!PANTRY_STAPLES.some((s) => lower.includes(s))) continue;
-      const prev = byName.get(ing.name);
+      const key = normalizeIngredientName(ing.name);
+      const prev = byKey.get(key);
       const qty = ing.quantity * scale;
       if (prev) prev.quantity += qty;
-      else byName.set(ing.name, { unit: ing.unit, quantity: qty });
+      else byKey.set(key, { name: ing.name, unit: ing.unit, quantity: qty });
     }
   }
 
-  return Array.from(byName.entries()).map(([name, v]) => ({
-    name,
+  return Array.from(byKey.values()).map((v) => ({
+    name: v.name,
     unit: v.unit,
     quantity: Math.round(v.quantity * 100) / 100,
   }));

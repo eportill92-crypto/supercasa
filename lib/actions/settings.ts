@@ -65,6 +65,16 @@ export async function changePasswordAction(formData: FormData): Promise<ChangePa
   };
 }
 
+// Multi-súper (ver prisma/store-seeds.ts): por ahora estas tres funciones siguen siendo solo
+// para La Comer (es el único súper con automatización real) — resuelven el storeId de
+// "lacomer" en vez de tenerlo hardcodeado, para que ya quede sobre el esquema nuevo
+// (Credential ahora es una fila por usuario+tienda, no una sola por usuario).
+async function lacomerStoreId() {
+  const store = await prisma.store.findUnique({ where: { slug: "lacomer" } });
+  if (!store) throw new Error("No existe la tienda 'lacomer' — corre el seed de la base de datos");
+  return store.id;
+}
+
 export async function saveLacomerCredentials(formData: FormData) {
   const userId = await requireUserId();
   const email = String(formData.get("email") ?? "").trim();
@@ -74,10 +84,11 @@ export async function saveLacomerCredentials(formData: FormData) {
     throw new Error("Correo y contraseña son obligatorios");
   }
 
+  const storeId = await lacomerStoreId();
   await prisma.credential.upsert({
-    where: { userId },
+    where: { userId_storeId: { userId, storeId } },
     update: { emailEnc: encrypt(email), passwordEnc: encrypt(password) },
-    create: { userId, provider: "lacomer", emailEnc: encrypt(email), passwordEnc: encrypt(password) },
+    create: { userId, storeId, emailEnc: encrypt(email), passwordEnc: encrypt(password) },
   });
 
   revalidatePath("/mis-supers");
@@ -85,13 +96,15 @@ export async function saveLacomerCredentials(formData: FormData) {
 
 export async function clearLacomerCredentials() {
   const userId = await requireUserId();
-  await prisma.credential.deleteMany({ where: { userId } });
+  const storeId = await lacomerStoreId();
+  await prisma.credential.deleteMany({ where: { userId, storeId } });
   revalidatePath("/mis-supers");
 }
 
 export async function hasLacomerCredentials(): Promise<{ configured: boolean }> {
   const userId = await requireUserId();
-  const cred = await prisma.credential.findUnique({ where: { userId } });
+  const storeId = await lacomerStoreId();
+  const cred = await prisma.credential.findUnique({ where: { userId_storeId: { userId, storeId } } });
   // No desciframos aquí para no exponer el email completo en una vista de solo lectura.
   return { configured: !!cred };
 }

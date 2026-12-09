@@ -6,6 +6,7 @@ import {
   MEAL_TYPE_TO_RECIPE_CATEGORY,
   PRODUCT_CATEGORY_ALIASES,
 } from "./category-seeds";
+import { DEFAULT_STORES } from "./store-seeds";
 
 const prisma = new PrismaClient();
 
@@ -14,10 +15,25 @@ const prisma = new PrismaClient();
 // recetario base (Recipe.userId = null) y las categorías default (ProductCategory/RecipeCategory
 // con userId = null), ambos compartidos y visibles para todos los usuarios.
 async function main() {
+  await seedStores();
   await seedProductCategories();
   const recipeCategoryByName = await seedRecipeCategories();
   await seedRecipes(recipeCategoryByName);
   await backfillProductCategories();
+}
+
+// El catálogo de súpers (multi-súper) ya lo crea la migración 20261209013638_multi_store con
+// ids fijos (store_lacomer, etc.) — este upsert por slug es solo para mantenerlo al día si
+// store-seeds.ts cambia después (nombre, color, orden), sin depender de esos ids fijos.
+async function seedStores() {
+  for (const store of DEFAULT_STORES) {
+    await prisma.store.upsert({
+      where: { slug: store.slug },
+      update: { name: store.name, colorHex: store.colorHex, automated: store.automated, sortOrder: store.sortOrder },
+      create: store,
+    });
+  }
+  console.log(`Sembradas ${DEFAULT_STORES.length} tiendas default.`);
 }
 
 // No usamos upsert por el índice único compuesto [userId, name]: en Postgres un índice único

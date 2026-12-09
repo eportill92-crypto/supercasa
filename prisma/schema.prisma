@@ -32,7 +32,7 @@ model User {
   orders            Order[]
   usageEvents       UsageEvent[]
   shoppingListItems ShoppingListItem[]
-  credential        Credential?
+  credentials       Credential[]
   addresses         DeliveryAddress[]
   recipes           Recipe[]
   mealPlanEntries   MealPlanEntry[]
@@ -90,6 +90,11 @@ model Product {
   productCategory   ProductCategory? @relation(fields: [productCategoryId], references: [id])
   lacomerUrl String? // URL del producto en lacomer.com.mx, para automatizar el carrito
   lacomerSku String?
+  // Súper donde se compra este producto (multi-súper) — null = sin asignar todavía. Se puede
+  // sugerir solo (ver suggestStoreForProduct) según en qué tienda se compró antes este mismo
+  // producto, pero nunca se asigna sin que el usuario lo confirme.
+  storeId    String?
+  store      Store?   @relation(fields: [storeId], references: [id])
   createdAt  DateTime @default(now())
 
   pantryItem        PantryItem?
@@ -133,6 +138,10 @@ model Order {
   id             String          @id @default(cuid())
   user           User            @relation(fields: [userId], references: [id], onDelete: Cascade)
   userId         String
+  // Súper donde se hizo este pedido (multi-súper). Null en pedidos viejos de antes de esta
+  // columna — se asume La Comer ahí porque era el único súper que existía.
+  storeId        String?
+  store          Store?          @relation(fields: [storeId], references: [id])
   placedAt       DateTime        @default(now())
   status         String          @default("registrado") // registrado | procesando | completado | fallido
   source         String          @default("manual") // manual | automatico
@@ -176,15 +185,39 @@ model ShoppingListItem {
   fulfilled Boolean  @default(false)
 }
 
-// Credenciales de La Comer, guardadas cifradas (ver lib/crypto.ts). Nunca en texto plano.
+// Catálogo de súpers (multi-súper): La Comer es el único con automatización real de pedido
+// hoy (automated=true) — el resto son organizativos por ahora (etiquetar productos, guardar
+// credenciales para más adelante) hasta que se construya su propio robot de compra.
+// colorHex es un color de marca aproximado para el badge mientras no haya logos reales de
+// cada tienda (son marcas de terceros, no conviene usar su logo sin confirmarlo primero).
+model Store {
+  id        String   @id @default(cuid())
+  slug      String   @unique
+  name      String
+  colorHex  String
+  automated Boolean  @default(false)
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+
+  credentials Credential[]
+  products    Product[]
+  orders      Order[]
+}
+
+// Credenciales de un súper, guardadas cifradas (ver lib/crypto.ts). Nunca en texto plano.
+// Una por usuario y tienda — antes era una sola por usuario (solo La Comer); con multi-súper
+// cada tienda tiene la suya.
 model Credential {
   id          String   @id @default(cuid())
   user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  userId      String   @unique
-  provider    String   @default("lacomer")
+  userId      String
+  store       Store    @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  storeId     String
   emailEnc    String
   passwordEnc String
   updatedAt   DateTime @updatedAt
+
+  @@unique([userId, storeId])
 }
 
 model DeliveryAddress {

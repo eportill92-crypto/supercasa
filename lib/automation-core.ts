@@ -51,8 +51,11 @@ export async function runLacomerOrderForUser(
       };
     }
 
+    const lacomerStore = await prisma.store.findUnique({ where: { slug: "lacomer" } });
     const [credential, address, products, user] = await Promise.all([
-      prisma.credential.findUnique({ where: { userId } }),
+      lacomerStore
+        ? prisma.credential.findUnique({ where: { userId_storeId: { userId, storeId: lacomerStore.id } } })
+        : null,
       prisma.deliveryAddress.findFirst({ where: { userId, isDefault: true } }),
       prisma.product.findMany({ where: { userId, id: { in: items.map((i) => i.productId) } } }),
       prisma.user.findUnique({ where: { id: userId }, select: { preferredPaymentMethod: true } }),

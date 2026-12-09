@@ -50,10 +50,9 @@ export default async function MenuSemanalPage({
     <div className="flex flex-col gap-6">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <h1 className="font-serif text-3xl">📅 Planear tu semana</h1>
+          <h1 className="font-logo text-3xl font-bold">Planea tu semana</h1>
           <p className="mt-1 text-sm text-ink-soft">
-            Asigna una receta a cada comida y márcala como preparada cuando la cocines: sus
-            ingredientes salen de tu lista de compra.
+            Asigna una receta a cada comida y márcala como preparada cuando la cocines.
           </p>
         </div>
         <div className="flex shrink-0 rounded-full bg-black/5 p-1 text-xs font-bold">
@@ -103,7 +102,7 @@ export default async function MenuSemanalPage({
                   key={i}
                   href={`/menu-semanal?week=${isoDate(weekStart)}&view=dia&day=${isoDate(d)}`}
                   className={`flex w-12 shrink-0 flex-col items-center gap-0.5 rounded-2xl px-1 py-2 text-xs font-bold ${
-                    active ? "bg-mint text-white" : "border-2 border-black/10 bg-white text-ink"
+                    active ? "bg-ink text-white" : "border-2 border-black/10 bg-white text-ink"
                   }`}
                 >
                   <span>{DAY_LABELS[i]}</span>
@@ -132,13 +131,11 @@ export default async function MenuSemanalPage({
 
       <PantryBasicsChecklist rows={pantryBasics} />
 
-      <Link href="/lista-compra" className="card flex items-center gap-3 !p-4">
-        <span className="text-xl">🧾</span>
+      <Link href="/lista-compra" className="flex items-center gap-3 rounded-3xl bg-ink p-4 text-white">
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/10 text-xl">🧾</span>
         <div className="flex-1">
-          <div className="text-sm font-bold">Ver lista hasta ahora</div>
-          <div className="text-xs text-ink-soft">
-            Ahí puedes agregar higiene, limpieza y todo lo que no es comida.
-          </div>
+          <div className="font-logo font-bold">Ver lista hasta ahora</div>
+          <div className="text-xs opacity-80">Ahí agregas higiene, limpieza y lo que no es comida.</div>
         </div>
         <span aria-hidden>→</span>
       </Link>

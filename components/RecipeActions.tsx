@@ -3,7 +3,7 @@
 import { useTransition } from "react";
 import { addMissingIngredientsToShoppingList } from "@/lib/actions/recipes";
 
-export default function AddMissingButton({ recipeId }: { recipeId: string }) {
+export default function AddMissingButton({ recipeId, count }: { recipeId: string; count: number }) {
   const [isPending, startTransition] = useTransition();
 
   return (
@@ -11,9 +11,9 @@ export default function AddMissingButton({ recipeId }: { recipeId: string }) {
       type="button"
       disabled={isPending}
       onClick={() => startTransition(() => addMissingIngredientsToShoppingList(recipeId))}
-      className="btn-secondary !px-3 !py-1.5 text-xs"
+      className="btn-primary w-full"
     >
-      {isPending ? "Agregando..." : "🛒 Agregar faltantes a la lista"}
+      {isPending ? "Agregando..." : `🛒 Agregar ${count} faltante${count === 1 ? "" : "s"} a la lista`}
     </button>
   );
 }

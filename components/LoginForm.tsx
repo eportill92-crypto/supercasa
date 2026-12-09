@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState } from "react";
 import { loginAction, loginWithGoogleAction } from "@/lib/actions/auth";
 
@@ -14,8 +15,17 @@ export default function LoginForm({ callbackUrl }: { callbackUrl: string }) {
     <div className="flex flex-col gap-4">
       <form action={formAction} className="flex flex-col gap-3">
         <input type="hidden" name="callbackUrl" value={callbackUrl} />
-        <input name="email" type="email" required placeholder="Correo" className="input" />
-        <input name="password" type="password" required placeholder="Contraseña" className="input" />
+        <div>
+          <label className="text-xs font-bold text-ink-soft">Correo</label>
+          <input name="email" type="email" required placeholder="nombre@correo.com" className="input mt-1" />
+        </div>
+        <div>
+          <label className="text-xs font-bold text-ink-soft">Contraseña</label>
+          <input name="password" type="password" required placeholder="Tu contraseña" className="input mt-1" />
+        </div>
+        <Link href="/recuperar-contrasena" className="self-end text-xs font-bold text-brand underline">
+          ¿Olvidaste tu contraseña?
+        </Link>
         <button type="submit" disabled={isPending} className="btn-primary">
           {isPending ? "Entrando..." : "Entrar"}
         </button>

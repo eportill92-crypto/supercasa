@@ -21,7 +21,13 @@ const MEAL_LABELS: Record<MealType, string> = {
   cena: "Cena",
   snack: "Snack",
 };
-const MEAL_ICONS: Record<MealType, string> = { desayuno: "🌅", comida: "🍲", cena: "🌙", snack: "🍪" };
+const MEAL_ICONS: Record<MealType, string> = { desayuno: "☀️", comida: "🍵", cena: "🌙", snack: "🍎" };
+export const MEAL_BAND: Record<MealType, { bg: string; dark?: boolean }> = {
+  desayuno: { bg: "#e3a157" },
+  comida: { bg: "#8a4fe8" },
+  cena: { bg: "#5b2366" },
+  snack: { bg: "#b7d1ea", dark: true },
+};
 
 type FormTarget = { mode: "add"; mealType: MealType } | { mode: "edit"; entry: Entry };
 
@@ -81,11 +87,14 @@ export default function DayMealPlan({
 
         return (
           <div key={mealType} className="card flex flex-col gap-2 !p-4">
-            <div className="flex items-center gap-2">
-              <span className="text-xl">{MEAL_ICONS[mealType]}</span>
-              <span className="text-xs font-extrabold uppercase tracking-wide text-ink-soft">
-                {MEAL_LABELS[mealType]}
+            <div className="flex items-center gap-2.5">
+              <span
+                className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-base ${MEAL_BAND[mealType].dark ? "text-ink" : "text-white"}`}
+                style={{ background: MEAL_BAND[mealType].bg }}
+              >
+                {MEAL_ICONS[mealType]}
               </span>
+              <span className="font-logo text-lg font-bold text-ink">{MEAL_LABELS[mealType]}</span>
             </div>
 
             <div className="flex flex-col gap-1.5">
@@ -146,9 +155,13 @@ export default function DayMealPlan({
                 <button
                   type="button"
                   onClick={() => setFormTarget({ mode: "add", mealType })}
-                  className="flex items-center gap-1 self-start text-sm font-bold text-mint-text"
+                  className={
+                    mealEntries.length > 0
+                      ? "flex items-center gap-1 self-start text-sm font-bold text-brand"
+                      : "flex w-full items-center justify-center gap-1 rounded-2xl border-2 border-dashed border-black/15 py-2.5 text-sm font-bold text-brand"
+                  }
                 >
-                  <span aria-hidden>+</span> Agregar platillo
+                  <span aria-hidden>+</span> {mealEntries.length > 0 ? "Otro platillo" : "Agregar platillo"}
                 </button>
               )}
             </div>

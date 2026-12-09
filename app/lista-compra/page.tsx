@@ -26,11 +26,10 @@ export default async function ListaCompraPage() {
   return (
     <div className="flex flex-col gap-8">
       <div>
-        <h1 className="font-serif text-3xl">🧾 Mi lista</h1>
+        <h1 className="font-logo text-3xl font-bold">Mi lista</h1>
         <p className="mt-1 text-sm text-ink-soft">
-          {rows.length} producto{rows.length === 1 ? "" : "s"} — se arma sola con tu semana
-          planeada, tu último pedido y lo que agregues a mano. Ajusta cantidades y pide directo a
-          La Comer.
+          Se arma sola con tu semana planeada, tu último pedido y lo que agregues a mano. Ajusta
+          cantidades y pide directo.
         </p>
       </div>
 

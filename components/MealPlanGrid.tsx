@@ -29,11 +29,11 @@ const MEAL_ICONS: Record<MealType, string> = {
   snack: "🍎",
 };
 
-const MEAL_BADGE: Record<MealType, string> = {
-  desayuno: "badge-sun",
-  comida: "badge-mint",
-  cena: "badge-grape",
-  snack: "badge-berry",
+const MEAL_BAND: Record<MealType, { bg: string; dark?: boolean }> = {
+  desayuno: { bg: "#e3a157" },
+  comida: { bg: "#8a4fe8" },
+  cena: { bg: "#5b2366" },
+  snack: { bg: "#b7d1ea", dark: true },
 };
 
 const DAY_LABELS = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"];
@@ -106,7 +106,10 @@ export default function MealPlanGrid({
             {mealTypes.map((mealType) => (
               <tr key={mealType}>
                 <td className="align-top">
-                  <span className={MEAL_BADGE[mealType]}>
+                  <span
+                    className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold ${MEAL_BAND[mealType].dark ? "text-ink" : "text-white"}`}
+                    style={{ background: MEAL_BAND[mealType].bg }}
+                  >
                     {MEAL_ICONS[mealType]} {MEAL_LABELS[mealType]}
                   </span>
                 </td>

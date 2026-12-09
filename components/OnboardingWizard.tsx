@@ -1,11 +1,11 @@
 "use client";
 
 import { useMemo, useState, useTransition } from "react";
-import Image from "next/image";
 import { saveLacomerCredentials } from "@/lib/actions/settings";
 import { saveHouseholdSize, completeOnboarding } from "@/lib/actions/onboarding";
 import { addManualShoppingItem } from "@/lib/actions/shopping-list";
 import { BASICS_HOGAR } from "@/lib/basics-hogar-seed";
+import { ChispaLogo } from "./ChispaLogo";
 
 type StoreOption = { id: string; slug: string; name: string; colorHex: string; automated: boolean };
 type CategoryOption = { id: string; name: string };
@@ -87,19 +87,45 @@ export default function OnboardingWizard({
       )}
 
       {step === "bienvenida" && (
-        <div className="card flex flex-col items-center gap-4 py-10 text-center">
-          <Image src="/icon.png" alt="" width={72} height={72} />
-          <h1 className="font-serif text-2xl">¡Hola! Armemos tu casa en menos de un minuto 🏠✨</h1>
-          <p className="text-sm text-ink-soft">Un par de preguntas rápidas y listo.</p>
-          <button type="button" onClick={() => go(1)} className="btn-primary">
-            Empezar
-          </button>
+        <div className="card flex flex-col gap-5">
+          <ChispaLogo className="h-11 w-11 text-brand" />
+          <div>
+            <h1 className="font-logo text-2xl font-bold">¡Hola! Armemos tu casa en menos de un minuto.</h1>
+            <p className="mt-1 text-sm text-ink-soft">Un par de preguntas rápidas y listo.</p>
+          </div>
+          <div className="flex flex-col gap-2.5">
+            {[
+              { n: 1, icon: "👥", title: "Tu casa", text: "¿Cuántos son y qué comen?" },
+              { n: 2, icon: "🏬", title: "Tu súper", text: "Conecta La Comer para pedir solo." },
+              { n: 3, icon: "📍", title: "Tu dirección", text: "A dónde llevamos el pedido." },
+            ].map((item) => (
+              <div key={item.n} className="flex items-center gap-3 rounded-2xl bg-black/[0.03] p-3">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand text-white">
+                  {item.icon}
+                </span>
+                <div>
+                  <div className="text-sm font-bold">
+                    {item.n}. {item.title}
+                  </div>
+                  <div className="text-xs text-ink-soft">{item.text}</div>
+                </div>
+              </div>
+            ))}
+          </div>
+          <div className="flex items-center gap-4">
+            <button type="button" onClick={() => go(1)} className="btn-primary">
+              → Empezar
+            </button>
+            <button type="button" onClick={finish} className="text-sm font-bold text-ink-soft underline">
+              Lo hago después
+            </button>
+          </div>
         </div>
       )}
 
       {step === "cuantos" && (
         <div className="card flex flex-col gap-4">
-          <h2 className="font-serif text-xl">¿Normalmente compras todo en un súper, o repartido en varios?</h2>
+          <h2 className="font-logo text-xl font-bold">¿Normalmente compras todo en un súper, o repartido en varios?</h2>
           <div className="flex flex-col gap-2">
             <button
               type="button"
@@ -127,7 +153,7 @@ export default function OnboardingWizard({
 
       {step === "elegir" && (
         <div className="card flex flex-col gap-4">
-          <h2 className="font-serif text-xl">{multi ? "¿Cuáles súpers usas?" : "¿Cuál súper usas?"}</h2>
+          <h2 className="font-logo text-xl font-bold">{multi ? "¿Cuáles súpers usas?" : "¿Cuál súper usas?"}</h2>
           <div className="flex flex-wrap gap-2">
             {stores.map((s) => (
               <button
@@ -151,7 +177,7 @@ export default function OnboardingWizard({
 
       {step === "varios-info" && (
         <div className="card flex flex-col gap-4">
-          <h2 className="font-serif text-xl">Perfecto 👍</h2>
+          <h2 className="font-logo text-xl font-bold">Perfecto</h2>
           <p className="text-sm text-ink-soft">
             Cuando pidas, te preguntamos en cuál de estos quieres cada cosa — y con el tiempo
             aprendemos solos dónde compras cada producto.
@@ -164,7 +190,7 @@ export default function OnboardingWizard({
 
       {step === "credenciales" && (
         <div className="card flex flex-col gap-4">
-          <h2 className="font-serif text-xl">¿Conectamos tu cuenta para pedir en automático?</h2>
+          <h2 className="font-logo text-xl font-bold">¿Conectamos tu cuenta para pedir en automático?</h2>
           {lacomerSelected ? (
             <>
               <p className="text-sm text-ink-soft">Tu correo y contraseña de La Comer, cifrados.</p>
@@ -199,7 +225,7 @@ export default function OnboardingWizard({
 
       {step === "personas" && (
         <div className="card flex flex-col gap-4">
-          <h2 className="font-serif text-xl">¿Para cuántas personas compras normalmente?</h2>
+          <h2 className="font-logo text-xl font-bold">¿Para cuántas personas compras normalmente?</h2>
           <div className="flex items-center gap-4">
             <button
               type="button"
@@ -225,7 +251,7 @@ export default function OnboardingWizard({
 
       {step === "arranque" && (
         <div className="card flex flex-col gap-4">
-          <h2 className="font-serif text-xl">Vamos a armar tu primera lista</h2>
+          <h2 className="font-logo text-xl font-bold">Vamos a armar tu primera lista</h2>
           <p className="text-sm text-ink-soft">Toca lo que uses tú — el resto lo ignoramos.</p>
           <div className="flex flex-col gap-4">
             {BASICS_HOGAR.map((group) => (
@@ -272,7 +298,7 @@ export default function OnboardingWizard({
 
       {step === "cierre" && (
         <div className="card flex flex-col items-center gap-4 py-10 text-center">
-          <h2 className="font-serif text-2xl">¡Listo, tu casa ya está organizada! 🎉</h2>
+          <h2 className="font-logo text-2xl font-bold">¡Listo, tu casa ya está organizada!</h2>
           <p className="text-sm text-ink-soft">Ya puedes planear tu semana, pedir el súper y guardar tus recetas.</p>
           <button type="button" disabled={isPending} onClick={finish} className="btn-primary">
             {isPending ? "Un momento..." : "Ir a mi casa"}

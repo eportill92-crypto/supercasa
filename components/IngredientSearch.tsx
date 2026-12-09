@@ -19,11 +19,17 @@ export default function IngredientSearch() {
 
   return (
     <div className="card">
-      <h2 className="flex items-center gap-2 font-bold text-brand-text">
-        <span>🥚</span> ¿Qué puedo cocinar?
+      <h2 className="flex items-center gap-3 font-logo text-lg font-bold text-ink">
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-light text-brand-text">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <circle cx="11" cy="11" r="7" />
+            <path d="m20 20-3.5-3.5" />
+          </svg>
+        </span>
+        ¿Qué puedo cocinar?
       </h2>
       <p className="mt-1 text-xs text-ink-soft">Dinos qué tienes y te decimos qué recetas te alcanzan.</p>
-      <div className="mt-3 flex gap-2">
+      <div className="mt-3 flex flex-col gap-2 sm:flex-row">
         <input
           value={text}
           onChange={(e) => setText(e.target.value)}
@@ -31,7 +37,7 @@ export default function IngredientSearch() {
           placeholder="Tengo: huevo, leche, jitomate…"
           className="input flex-1"
         />
-        <button type="button" disabled={isPending} onClick={search} className="btn-secondary">
+        <button type="button" disabled={isPending} onClick={search} className="rounded-full bg-ink px-5 py-2.5 text-sm font-bold text-white">
           Buscar
         </button>
       </div>

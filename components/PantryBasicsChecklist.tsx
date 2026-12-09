@@ -16,13 +16,13 @@ export default function PantryBasicsChecklist({ rows }: { rows: PantryBasicRow[]
 
   return (
     <section className="card">
-      <h2 className="flex items-center gap-2 font-bold text-brand-text">
-        <span>🧂</span> Básicos de despensa
+      <h2 className="flex items-center gap-2 font-logo text-xl font-bold text-ink">
+        <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-light text-base">
+          🧂
+        </span>
+        Básicos de despensa
       </h2>
-      <p className="mt-1 text-sm text-ink-soft">
-        Tus recetas de esta semana usan esto — dinos si ya lo tienes o si lo agregamos a tu
-        lista.
-      </p>
+      <p className="mt-1 text-sm text-ink-soft">Tus recetas de esta semana usan esto. ¿Ya lo tienes?</p>
       {pending.length === 0 ? (
         <p className="mt-3 text-sm font-semibold text-mint-text">Listo, ya resolviste todos. ✅</p>
       ) : (

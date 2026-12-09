@@ -53,6 +53,13 @@ export default function RegisterOrderForm({
 
   return (
     <div className="flex flex-col gap-3">
+      {rows.length > 0 && (
+        <div className="flex gap-2 text-xs font-bold text-ink-soft">
+          <span className="flex-1">Producto</span>
+          <span className="w-20">Cantidad</span>
+          <span className="w-10" />
+        </div>
+      )}
       {rows.map((row, index) => (
         <div key={index} className="flex items-center gap-2">
           <select
@@ -83,15 +90,16 @@ export default function RegisterOrderForm({
         + Agregar producto
       </button>
 
+      <label className="text-xs font-bold text-ink-soft">Notas (opcional)</label>
       <input
         value={notes}
         onChange={(e) => setNotes(e.target.value)}
-        placeholder="Notas (opcional)"
-        className="input"
+        placeholder="Ej. lo compré en tienda"
+        className="input -mt-2"
       />
 
       <button type="button" disabled={isPending} onClick={submit} className="btn-primary self-start">
-        {isPending ? "Guardando..." : "Registrar pedido"}
+        {isPending ? "Guardando..." : "Guardar pedido"}
       </button>
 
       {message && <p className="text-sm font-semibold text-mint-text">{message}</p>}

@@ -13,16 +13,18 @@ export default function RegisterForm() {
   return (
     <div className="flex flex-col gap-4">
       <form action={formAction} className="flex flex-col gap-3">
-        <input name="name" placeholder="Tu nombre (opcional)" className="input" />
-        <input name="email" type="email" required placeholder="Correo" className="input" />
-        <input
-          name="password"
-          type="password"
-          required
-          minLength={8}
-          placeholder="Contraseña (mínimo 8 caracteres)"
-          className="input"
-        />
+        <div>
+          <label className="text-xs font-bold text-ink-soft">Tu nombre (opcional)</label>
+          <input name="name" placeholder="Cómo te llamamos" className="input mt-1" />
+        </div>
+        <div>
+          <label className="text-xs font-bold text-ink-soft">Correo</label>
+          <input name="email" type="email" required placeholder="nombre@correo.com" className="input mt-1" />
+        </div>
+        <div>
+          <label className="text-xs font-bold text-ink-soft">Contraseña</label>
+          <input name="password" type="password" required minLength={8} placeholder="Mínimo 8 caracteres" className="input mt-1" />
+        </div>
         <button type="submit" disabled={isPending} className="btn-primary">
           {isPending ? "Creando cuenta..." : "Crear cuenta"}
         </button>

@@ -44,8 +44,15 @@ export default function ShoppingListActions({ rows }: { rows: ShoppingListRowWit
     });
   }
 
+  function stepQuantity(productId: string, delta: number) {
+    setQuantities((prev) => {
+      const current = prev[productId] ?? rows.find((r) => r.productId === productId)?.suggestedQty ?? 1;
+      return { ...prev, [productId]: Math.max(0, Math.round((current + delta) * 100) / 100) };
+    });
+  }
+
   return (
-    <div className="flex flex-col gap-4">
+    <div className="grid gap-6 lg:grid-cols-[1fr_320px] lg:items-start">
       <div className="flex flex-col">
         {rows.map((row, i) => {
           const showHeader = i === 0 || rows[i - 1].categoryName !== row.categoryName;
@@ -70,55 +77,70 @@ export default function ShoppingListActions({ rows }: { rows: ShoppingListRowWit
                   </div>
                   <div className="text-xs">
                     {row.reason === "plan_semana" ? (
-                      <span className="badge-brand">De tu semana planeada</span>
+                      <span className="badge-brand">De tu semana</span>
                     ) : row.reason === "pedido_anterior" ? (
                       <span className="badge-mint">De tu pedido anterior</span>
                     ) : (
-                      <span className="badge-grape">Agregado manualmente</span>
+                      <span className="badge-grape">Agregado a mano</span>
                     )}
                   </div>
                 </div>
-                <input
-                  type="number"
-                  step="0.5"
-                  value={quantities[row.productId] ?? row.suggestedQty}
-                  onChange={(e) => setQuantities((prev) => ({ ...prev, [row.productId]: Number(e.target.value) }))}
-                  className="w-20 rounded-xl border-2 border-black/10 px-2 py-1 text-sm"
-                />
-                <span className="w-10 text-xs text-ink-soft">{row.unit}</span>
+                <div className="flex shrink-0 items-center gap-1.5">
+                  <button
+                    type="button"
+                    aria-label="Menos"
+                    onClick={() => stepQuantity(row.productId, -(row.unit === "pza" || row.unit === "paquete" ? 1 : 0.1))}
+                    className="flex h-7 w-7 items-center justify-center rounded-full border-2 border-black/10 text-sm font-bold text-ink-soft"
+                  >
+                    −
+                  </button>
+                  <span className="w-12 text-center text-sm font-bold">
+                    {quantities[row.productId] ?? row.suggestedQty}
+                  </span>
+                  <button
+                    type="button"
+                    aria-label="Más"
+                    onClick={() => stepQuantity(row.productId, row.unit === "pza" || row.unit === "paquete" ? 1 : 0.1)}
+                    className="flex h-7 w-7 items-center justify-center rounded-full border-2 border-black/10 text-sm font-bold text-ink-soft"
+                  >
+                    +
+                  </button>
+                </div>
+                <span className="w-14 shrink-0 text-xs text-ink-soft">{row.unit}</span>
               </div>
             </div>
           );
         })}
       </div>
 
-      <div className="flex flex-wrap gap-2">
+      <div className="card flex flex-col gap-3 lg:sticky lg:top-24">
+        <div className="text-xs font-bold text-ink-soft">Tu pedido</div>
+        <div className="font-logo text-2xl font-bold">
+          {selectedItems.length} producto{selectedItems.length === 1 ? "" : "s"}
+        </div>
+        <p className="text-xs text-ink-soft">El precio final lo confirma La Comer al pedir.</p>
         <button
           type="button"
           disabled={isPending || selectedItems.length === 0}
           onClick={orderAutomatically}
-          className="btn-primary"
+          className="btn-primary mt-1 w-full"
         >
-          {isPending ? "Pidiendo..." : "🤖 Pedir en La Comer (automático)"}
+          {isPending ? "Pidiendo..." : "🛒 Pedir en La Comer"}
         </button>
         <button
           type="button"
           disabled={isPending || selectedItems.length === 0}
           onClick={registerManually}
-          className="btn-secondary"
+          className="btn-secondary w-full"
         >
-          Ya lo compré manualmente
+          Ya lo compré en tienda
         </button>
+        <p className="text-xs text-ink-soft">
+          Hacemos el pedido por ti con tu cuenta de La Comer y tu dirección guardada. Pagas al
+          recibir.
+        </p>
+        {result && <div className="rounded-2xl bg-brand-light/50 p-3 text-sm text-brand-text">{result}</div>}
       </div>
-
-      <p className="text-xs text-ink-soft">
-        &quot;Pedir en La Comer&quot; usa el robot de compra (Playwright) con tus credenciales
-        guardadas y tu dirección de entrega, con pago contra entrega. Requiere que los
-        selectores en <code>lib/lacomer/config.ts</code> ya estén verificados contra el sitio
-        real — ver README.
-      </p>
-
-      {result && <div className="card !p-3 bg-brand-light/40 text-sm text-brand-text">{result}</div>}
     </div>
   );
 }

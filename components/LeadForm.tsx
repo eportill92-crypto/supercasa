@@ -24,30 +24,20 @@ export default function LeadForm() {
   }
 
   return (
-    <form action={handleSubmit} className="flex flex-col gap-3 sm:flex-row sm:items-start">
-      <input
-        name="name"
-        placeholder="Tu nombre"
-        required
-        className="flex-1 rounded-sm border border-black/10 bg-white px-3 py-2.5 text-sm text-ink placeholder:text-ink-soft"
-      />
-      <input
-        name="email"
-        type="email"
-        placeholder="Tu correo"
-        required
-        className="flex-1 rounded-sm border border-black/10 bg-white px-3 py-2.5 text-sm text-ink placeholder:text-ink-soft"
-      />
-      <input
-        name="phone"
-        placeholder="Teléfono (opcional)"
-        className="flex-1 rounded-sm border border-black/10 bg-white px-3 py-2.5 text-sm text-ink placeholder:text-ink-soft"
-      />
-      <button
-        type="submit"
-        disabled={isPending}
-        className="inline-flex items-center justify-center rounded-full bg-ink px-6 py-2.5 text-sm font-semibold text-cream transition hover:-translate-y-0.5 hover:bg-black disabled:opacity-60 sm:shrink-0"
-      >
+    <form action={handleSubmit} className="flex flex-col gap-3 sm:flex-row sm:items-end">
+      <div className="flex-1">
+        <label className="text-xs font-bold text-ink-soft">Tu nombre</label>
+        <input name="name" placeholder="Nombre" required className="input mt-1" />
+      </div>
+      <div className="flex-1">
+        <label className="text-xs font-bold text-ink-soft">Tu correo</label>
+        <input name="email" type="email" placeholder="nombre@correo.com" required className="input mt-1" />
+      </div>
+      <div className="flex-1">
+        <label className="text-xs font-bold text-ink-soft">Teléfono (opcional)</label>
+        <input name="phone" placeholder="55 0000 0000" className="input mt-1" />
+      </div>
+      <button type="submit" disabled={isPending} className="btn-primary !bg-ink sm:shrink-0">
         {isPending ? "Enviando…" : "Que me contacten"}
       </button>
       {status && !status.ok && <p className="text-xs text-berry-text sm:basis-full">{status.message}</p>}

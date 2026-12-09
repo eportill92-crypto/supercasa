@@ -6,9 +6,12 @@ import { auth } from "@/auth";
 import { computeShoppingList } from "@/lib/actions/shopping-list";
 import { hasLacomerCredentials, getDefaultAddress } from "@/lib/actions/settings";
 import { getWeekMealPlan } from "@/lib/actions/meal-plan";
+import { getRecurrenceReminders } from "@/lib/actions/recurrence";
 import { getMonday } from "@/lib/date-utils";
 import { isOnboardingComplete } from "@/lib/actions/onboarding";
+import RecurrenceReminders from "@/components/RecurrenceReminders";
 import LandingPage from "@/components/LandingPage";
+import Icon from "@/components/Icon";
 
 export default async function Home() {
   const session = await auth();
@@ -24,11 +27,12 @@ export default async function Home() {
   }
 
   const monday = getMonday(new Date());
-  const [shoppingList, { configured }, address, weekEntries] = await Promise.all([
+  const [shoppingList, { configured }, address, weekEntries, recurrenceReminders] = await Promise.all([
     computeShoppingList(),
     hasLacomerCredentials(),
     getDefaultAddress(),
     getWeekMealPlan(monday),
+    getRecurrenceReminders(),
   ]);
 
   const readyToAutomate = configured && !!address;
@@ -38,57 +42,52 @@ export default async function Home() {
   return (
     <div className="flex flex-col gap-8">
       <div>
-        <h1 className="font-serif text-3xl">Hola{firstName ? `, ${firstName}` : ""} 👋</h1>
+        <h1 className="font-logo text-3xl font-bold">Hola{firstName ? `, ${firstName}` : ""}</h1>
         <p className="mt-1 text-sm text-ink-soft">
-          {new Date().toLocaleDateString("es-MX", { dateStyle: "long" })}. ¿Qué quieres hacer hoy?
+          {new Date().toLocaleDateString("es-MX", { dateStyle: "long" })} · ¿Qué quieres hacer hoy?
         </p>
       </div>
 
       {!readyToAutomate && (
-        <div className="card border-sun/30 bg-sun-light/60 text-sm text-sun-text">
-          <span className="mr-1">💡</span>
-          Para poder pedir automáticamente en La Comer necesitas guardar
-          {!configured && (
-            <>
-              {" "}
-              tus credenciales en{" "}
-              <Link href="/mis-supers" className="font-bold underline">
-                Mis súpers
-              </Link>
-            </>
-          )}
-          {!configured && !address && " y"}
-          {!address && (
-            <>
-              {" "}
-              tu dirección de entrega en{" "}
-              <Link href="/ajustes" className="font-bold underline">
-                Ajustes
-              </Link>
-            </>
-          )}
-          .
+        <div className="flex flex-col items-start gap-3 rounded-3xl bg-mint-light p-5 text-sm text-ink sm:flex-row sm:items-center sm:justify-between">
+          <span className="flex items-center gap-3">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white text-mint-dark">
+            <Icon name="pin" className="h-4 w-4" />
+          </span>
+            Para pedir automáticamente en La Comer necesitas guardar
+            {!configured && " tus credenciales"}
+            {!configured && !address && " y"}
+            {!address && " tu dirección de entrega"}.
+          </span>
+          <Link
+            href={!configured ? "/mis-supers" : "/ajustes"}
+            className="shrink-0 rounded-full bg-ink px-4 py-2 text-xs font-bold text-white"
+          >
+            Ir a {!configured ? "Mis súpers" : "Ajustes"}
+          </Link>
         </div>
       )}
 
       {/* Las 3 opciones principales de inicio: pedir el súper, planear la semana y el
           recetario — sin despensa/inventario (difícil de mantener al día, se quitó). */}
-      <div className="flex flex-col gap-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <Link
           href="/pedir-super"
-          className="rounded-3xl p-6 text-white shadow-lg transition hover:-translate-y-0.5"
-          style={{ background: "linear-gradient(135deg,#5b2366 0%,#2a1422 100%)" }}
+          className="flex flex-col rounded-3xl p-6 text-white shadow-lg transition hover:-translate-y-0.5"
+          style={{ background: "linear-gradient(135deg,#2a1422 0%,#2a1422 100%)" }}
         >
           <div className="flex items-center justify-between">
-            <span className="text-3xl">🛒</span>
+            <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-white/15">
+              <Icon name="cart" className="h-5 w-5" />
+            </span>
             {shoppingList.length > 0 && (
               <span className="rounded-full bg-white/20 px-3 py-1 text-xs font-bold">
                 {shoppingList.length} en tu lista
               </span>
             )}
           </div>
-          <div className="mt-3 text-xl font-extrabold">Pedir el súper</div>
-          <p className="mt-1 text-sm opacity-90">
+          <div className="mt-3 font-logo text-xl font-bold">Pedir el súper</div>
+          <p className="mt-1 flex-1 text-sm opacity-90">
             Arma tu pedido con tu lista, tu semana planeada y tu último pedido.
           </p>
           <div className="mt-4 flex items-center gap-1.5 text-sm font-bold">
@@ -98,18 +97,20 @@ export default async function Home() {
 
         <Link
           href="/menu-semanal"
-          className="rounded-3xl p-6 text-white shadow-lg transition hover:-translate-y-0.5"
-          style={{ background: "linear-gradient(135deg,#8a4fe8 0%,#5b2366 100%)" }}
+          className="flex flex-col rounded-3xl p-6 text-white shadow-lg transition hover:-translate-y-0.5"
+          style={{ background: "linear-gradient(135deg,#8a4fe8 0%,#8a4fe8 100%)" }}
         >
           <div className="flex items-center justify-between">
-            <span className="text-3xl">📅</span>
+            <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-white/15">
+              <Icon name="calendar" className="h-5 w-5" />
+            </span>
             <span className="rounded-full bg-white/20 px-3 py-1 text-xs font-bold">
               {daysPlanned} de 7 días listos
             </span>
           </div>
-          <div className="mt-3 text-xl font-extrabold">Planear tu semana</div>
-          <p className="mt-1 text-sm opacity-90">
-            Desayuno, comida, cena y snacks — generamos la lista de compra sola.
+          <div className="mt-3 font-logo text-xl font-bold">Planear tu semana</div>
+          <p className="mt-1 flex-1 text-sm opacity-90">
+            Desayuno, comida, cena y snacks: generamos la lista de compra sola.
           </p>
           <div className="mt-4 flex items-center gap-1.5 text-sm font-bold">
             Empezar <span aria-hidden>→</span>
@@ -118,14 +119,16 @@ export default async function Home() {
 
         <Link
           href="/recetas"
-          className="rounded-3xl p-6 text-white shadow-lg transition hover:-translate-y-0.5"
-          style={{ background: "linear-gradient(135deg,#6e1f45 0%,#2a1422 100%)" }}
+          className="flex flex-col rounded-3xl p-6 text-white shadow-lg transition hover:-translate-y-0.5"
+          style={{ background: "linear-gradient(135deg,#5b2366 0%,#5b2366 100%)" }}
         >
           <div className="flex items-center justify-between">
-            <span className="text-3xl">📖</span>
+            <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-white/15">
+              <Icon name="book" className="h-5 w-5" />
+            </span>
           </div>
-          <div className="mt-3 text-xl font-extrabold">Recetario</div>
-          <p className="mt-1 text-sm opacity-90">
+          <div className="mt-3 font-logo text-xl font-bold">Recetario</div>
+          <p className="mt-1 flex-1 text-sm opacity-90">
             Tus recetas de siempre, o súbelas por foto, PDF o link y las leemos por ti.
           </p>
           <div className="mt-4 flex items-center gap-1.5 text-sm font-bold">
@@ -133,6 +136,8 @@ export default async function Home() {
           </div>
         </Link>
       </div>
+
+      <RecurrenceReminders rows={recurrenceReminders} viewListHref="/lista-compra" />
     </div>
   );
 }

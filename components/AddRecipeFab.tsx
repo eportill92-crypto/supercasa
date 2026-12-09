@@ -10,7 +10,13 @@ type RecipeCategoryOption = { id: string; name: string; emoji: string };
 // página: abre el mismo formulario en un pop-up, sin tener que hacer scroll hasta abajo.
 // (Sin estado "mounted": `open` solo se vuelve true por un clic del usuario, que no puede
 // pasar durante SSR/hidratación, así que para cuando createPortal corre ya es 100% cliente.)
-export default function AddRecipeFab({ categories }: { categories: RecipeCategoryOption[] }) {
+export default function AddRecipeFab({
+  categories,
+  variant = "fab",
+}: {
+  categories: RecipeCategoryOption[];
+  variant?: "fab" | "button";
+}) {
   const [open, setOpen] = useState(false);
 
   const modal = open && (
@@ -35,14 +41,24 @@ export default function AddRecipeFab({ categories }: { categories: RecipeCategor
 
   return (
     <>
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        aria-label="Agregar receta"
-        className="fixed right-6 bottom-6 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-brand text-2xl font-bold text-white shadow-lg transition hover:-translate-y-0.5 hover:bg-brand-dark"
-      >
-        +
-      </button>
+      {variant === "button" ? (
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          className="btn-primary shrink-0"
+        >
+          📷 Subir receta
+        </button>
+      ) : (
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          aria-label="Agregar receta"
+          className="fixed right-6 bottom-6 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-brand text-2xl font-bold text-white shadow-lg transition hover:-translate-y-0.5 hover:bg-brand-dark"
+        >
+          +
+        </button>
+      )}
       {modal && createPortal(modal, document.body)}
     </>
   );

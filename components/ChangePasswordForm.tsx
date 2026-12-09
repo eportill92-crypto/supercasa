@@ -13,30 +13,26 @@ export default function ChangePasswordForm({ hasPassword }: { hasPassword: boole
   return (
     <form action={formAction} className="mt-4 grid gap-3 sm:grid-cols-2">
       {hasPassword && (
+        <div className="sm:col-span-2">
+          <label className="text-xs font-bold text-ink-soft">Contraseña actual</label>
+          <input name="currentPassword" type="password" required className="input mt-1" />
+        </div>
+      )}
+      <div>
+        <label className="text-xs font-bold text-ink-soft">Nueva contraseña</label>
         <input
-          name="currentPassword"
+          name="newPassword"
           type="password"
           required
-          placeholder="Contraseña actual"
-          className="input sm:col-span-2"
+          minLength={8}
+          placeholder="Mínimo 8 caracteres"
+          className="input mt-1"
         />
-      )}
-      <input
-        name="newPassword"
-        type="password"
-        required
-        minLength={8}
-        placeholder="Contraseña nueva (mínimo 8 caracteres)"
-        className="input"
-      />
-      <input
-        name="confirmPassword"
-        type="password"
-        required
-        minLength={8}
-        placeholder="Confirmar contraseña nueva"
-        className="input"
-      />
+      </div>
+      <div>
+        <label className="text-xs font-bold text-ink-soft">Confirmar nueva contraseña</label>
+        <input name="confirmPassword" type="password" required minLength={8} className="input mt-1" />
+      </div>
       <div className="flex flex-col gap-2 sm:col-span-2">
         <button type="submit" disabled={isPending} className="btn-primary self-start">
           {isPending ? "Guardando..." : hasPassword ? "Cambiar contraseña" : "Crear contraseña"}

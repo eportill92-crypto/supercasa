@@ -1,34 +1,38 @@
 import Link from "next/link";
-import Image from "next/image";
 import LeadForm from "./LeadForm";
+import { Sparkle } from "./ChispaLogo";
+import Icon from "./Icon";
 
 const TOOLS = [
   {
-    icon: "🛒",
+    icon: "cart",
     bg: "bg-brand",
+    iconDark: false,
     title: "Pedir el súper",
     text: "Arma tu pedido por categoría, con lo que ya sabes que compras seguido.",
   },
   {
-    icon: "🗂️",
+    icon: "list",
     bg: "bg-mint",
+    iconDark: false,
     title: "Mi lista",
     text: "Una sola lista para comida, limpieza, higiene y lo que se te ocurra.",
   },
   {
-    icon: "📅",
+    icon: "calendar",
     bg: "bg-[#6e1f45]",
+    iconDark: false,
     title: "Planear tu semana",
     text: "Desayuno, comida, cena y snacks — la lista de compra se arma sola.",
   },
   {
-    icon: "📖",
+    icon: "book",
     bg: "bg-[#b7d1ea]",
     iconDark: true,
     title: "Recetario",
     text: "Tus recetas de siempre, o súbelas por foto, PDF o link y las leemos por ti.",
   },
-];
+] as const;
 
 export default function LandingPage() {
   return (
@@ -45,12 +49,12 @@ export default function LandingPage() {
         <div className="mx-auto grid max-w-[1400px] items-center gap-12 lg:grid-cols-2 lg:gap-16">
           <div className="flex flex-col items-start gap-6">
             <span className="badge-brand">Súper · Plan semanal · Recetas</span>
-            <h1 className="max-w-xl text-5xl font-extrabold leading-[1.05] tracking-tight text-ink sm:text-6xl">
+            <h1 className="max-w-xl font-logo text-4xl font-bold leading-[1.1] tracking-tight text-ink sm:text-5xl lg:text-6xl">
               Tu casa, <span className="text-[#8a4fe8]">organizada</span> y sin esfuerzo.
             </h1>
             <p className="max-w-lg text-base text-ink-soft sm:text-lg">
-              Planea, compra y recibe tu súper, todo en un solo lugar. Productos de calidad,
-              recetas y una casa más en orden.
+              Planea, compra y recibe tu súper, todo en un solo lugar. Recetas de siempre y una
+              casa más en orden.
             </p>
             <div className="mt-2 flex flex-wrap items-center gap-4">
               <Link href="/registro" className="btn-primary !px-7 !py-3 !text-base">
@@ -74,7 +78,7 @@ export default function LandingPage() {
               <div className="mt-4 flex flex-col gap-3 text-sm">
                 {[
                   { name: "Leche entera", qty: "2 L" },
-                  { name: "Aguacate", qty: "3 pza" },
+                  { name: "Aguacate", qty: "3 pzas" },
                   { name: "Arroz", qty: "1 kg" },
                 ].map((row) => (
                   <div key={row.name} className="flex items-center justify-between border-t border-white/10 pt-3 first:border-t-0 first:pt-0">
@@ -89,7 +93,7 @@ export default function LandingPage() {
                 ))}
               </div>
             </div>
-            <div className="mt-4 grid grid-cols-2 gap-4">
+            <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="rounded-2xl bg-[#8a4fe8] p-4 text-white shadow-lg">
                 <div className="text-[10px] font-bold uppercase tracking-wide opacity-80">
                   Esta semana
@@ -114,18 +118,18 @@ export default function LandingPage() {
           <span className="text-xs font-bold uppercase tracking-[0.25em] text-brand-text">
             Todo lo de tu súper
           </span>
-          <h2 className="mt-2 text-4xl font-extrabold tracking-tight text-ink sm:text-5xl">
+          <h2 className="mt-2 font-logo text-3xl font-bold tracking-tight text-ink sm:text-4xl lg:text-5xl">
             Cuatro herramientas, una sola casa
           </h2>
           <div className="mt-10 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
             {TOOLS.map((tool) => (
               <div key={tool.title} className="card flex flex-col gap-3">
                 <span
-                  className={`flex h-11 w-11 items-center justify-center rounded-xl text-xl ${tool.bg} ${tool.iconDark ? "text-ink" : ""}`}
+                  className={`flex h-11 w-11 items-center justify-center rounded-xl ${tool.bg} ${tool.iconDark ? "text-ink" : "text-white"}`}
                 >
-                  {tool.icon}
+                  <Icon name={tool.icon} className="h-5 w-5" />
                 </span>
-                <div className="font-extrabold text-ink">{tool.title}</div>
+                <div className="font-bold text-ink">{tool.title}</div>
                 <p className="text-sm text-ink-soft">{tool.text}</p>
               </div>
             ))}
@@ -137,7 +141,7 @@ export default function LandingPage() {
           <span className="text-xs font-bold uppercase tracking-[0.25em] text-mint-dark">
             Cómo funciona
           </span>
-          <h2 className="mt-2 text-4xl font-extrabold tracking-tight text-ink sm:text-5xl">
+          <h2 className="mt-2 font-logo text-3xl font-bold tracking-tight text-ink sm:text-4xl lg:text-5xl">
             Muy simple.
           </h2>
           <div className="mt-10 grid grid-cols-1 gap-8 sm:grid-cols-3 sm:gap-6">
@@ -147,45 +151,20 @@ export default function LandingPage() {
               { n: "03", title: "Recíbelo en casa", text: "Pedido automático a tu súper, en el horario que prefieras." },
             ].map((step) => (
               <div key={step.n} className="flex flex-col gap-3 border-t-2 border-ink pt-4">
-                <span className="text-2xl font-extrabold text-[#8a4fe8]">{step.n}</span>
-                <div className="font-extrabold text-ink">{step.title}</div>
+                <span className="font-logo text-2xl font-bold text-[#8a4fe8]">{step.n}</span>
+                <div className="font-bold text-ink">{step.title}</div>
                 <p className="text-sm text-ink-soft">{step.text}</p>
               </div>
             ))}
           </div>
         </section>
 
-        {/* Funcionalidades — tarjetas de color oscuras, estilo del mockup (reemplaza las
-            capturas de pantalla estáticas, que se desactualizan cada vez que cambia la UI). */}
-        <section
-          id="funcionalidades"
-          className="-mx-6 rounded-2xl bg-[#2a1422] p-6 sm:-mx-10 sm:p-10 lg:-mx-16 lg:p-14"
-        >
-          <span className="text-xs font-bold uppercase tracking-[0.25em] text-[#b7d1ea]">
-            Funcionalidades
-          </span>
-          <h2 className="mt-2 text-4xl font-extrabold tracking-tight text-cream sm:text-5xl">
-            Todo lo que hace por ti
-          </h2>
-          <div className="mt-10 grid grid-cols-1 gap-5 sm:grid-cols-3">
-            {[
-              { bg: "#5b2366", icon: "🛒", title: "Pedir el súper", text: "Arma tu pedido con tu lista, tu semana planeada y tu último pedido." },
-              { bg: "#6e1f45", icon: "📅", title: "Planear tu semana", text: "Desayuno, comida, cena y snacks — generamos la lista de compra sola." },
-              { bg: "#8a4fe8", icon: "📖", title: "Recetario", text: "Tus recetas de siempre, o súbelas por foto, PDF o link y las leemos por ti." },
-            ].map((item) => (
-              <div key={item.title} className="rounded-2xl p-6" style={{ background: item.bg }}>
-                <span className="text-2xl">{item.icon}</span>
-                <div className="mt-3 font-extrabold text-white">{item.title}</div>
-                <p className="mt-1 text-sm text-white/80">{item.text}</p>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        {/* CTA final — captura real y actual del dashboard, sobre fondo Violeta Eléctrico. */}
-        <section className="grid items-center gap-10 rounded-2xl bg-[#8a4fe8] p-10 lg:grid-cols-2 lg:gap-16 lg:p-14">
-          <div className="flex flex-col gap-5">
-            <h2 className="text-4xl font-extrabold leading-[1.05] tracking-tight text-white sm:text-5xl">
+        {/* CTA final, sobre fondo Violeta Eléctrico con una chispa decorativa — igual que el
+            panel oscuro de login/registro. */}
+        <section id="funcionalidades" className="relative overflow-hidden rounded-2xl bg-[#8a4fe8] p-10 lg:grid lg:grid-cols-2 lg:items-center lg:gap-16 lg:p-14">
+          <Sparkle className="pointer-events-none absolute -right-10 -bottom-16 h-64 w-64 text-white/15 sm:h-80 sm:w-80" />
+          <div className="relative flex flex-col gap-5">
+            <h2 className="font-logo text-3xl font-bold leading-[1.1] tracking-tight text-white sm:text-4xl lg:text-5xl">
               ¿Le damos una organizada a tu casa?
             </h2>
             <ul className="flex flex-col gap-2.5 text-[15px] text-white">
@@ -205,36 +184,18 @@ export default function LandingPage() {
               >
                 Empezar ahora
               </Link>
-              <Link
-                href="/login"
-                className="text-sm font-bold uppercase tracking-wide text-white underline underline-offset-4"
-              >
+              <Link href="/login" className="text-sm font-bold text-white underline underline-offset-4">
                 Ya tengo cuenta
               </Link>
-            </div>
-          </div>
-          <div className="relative">
-            <div
-              aria-hidden
-              className="absolute -right-4 -bottom-4 h-full w-full rounded-sm bg-[#2a1422]/20 sm:-right-6 sm:-bottom-6"
-            />
-            <div className="relative overflow-hidden rounded-sm shadow-[0_1px_2px_rgba(0,0,0,0.2),0_20px_50px_-20px_rgba(28,35,51,0.4)]">
-              <Image
-                src="/landing-screenshot-v3.png"
-                alt="Pantalla de inicio de supercasa, con los accesos a Pedir el súper, Planear tu semana y Recetario"
-                width={1400}
-                height={1129}
-                className="h-auto w-full"
-              />
             </div>
           </div>
         </section>
 
         {/* Contacto — alargada y debajo del CTA, no metida en la mitad de la columna, para que
             el formulario respire y no compita con el botón de "Empezar ahora" de arriba. */}
-        <section className="rounded-2xl bg-sun-light p-10 shadow-[0_30px_60px_-24px_rgba(28,35,51,0.3)] lg:p-14">
-          <h2 className="text-3xl font-extrabold tracking-tight text-ink sm:text-4xl">
-            ¿Prefieres que te contactemos nosotros?
+        <section className="rounded-2xl bg-sun-light p-6 shadow-[0_30px_60px_-24px_rgba(28,35,51,0.3)] sm:p-10 lg:p-14">
+          <h2 className="font-logo text-2xl font-bold tracking-tight text-ink sm:text-3xl lg:text-4xl">
+            ¿Prefieres que te contactemos?
           </h2>
           <p className="mt-2 max-w-md text-[15px] text-ink-soft">
             Déjanos tus datos y te buscamos para ayudarte a empezar.

@@ -33,6 +33,7 @@ export type RecipeRecommendation = {
   haveCount: number;
   totalCount: number;
   missing: { name: string; unit: string; needed: number; have: number }[];
+  allIngredients: { name: string; unit: string; quantity: number; have: number }[];
 };
 
 // Recetas ordenadas para recomendar qué cocinar con lo que hay ahora en el inventario.
@@ -59,10 +60,12 @@ export async function getRecipeRecommendations(): Promise<RecipeRecommendation[]
 
   const recommendations: RecipeRecommendation[] = recipes.map((recipe) => {
     const missing: RecipeRecommendation["missing"] = [];
+    const allIngredients: RecipeRecommendation["allIngredients"] = [];
     let haveCount = 0;
 
     for (const ing of recipe.ingredients) {
       const have = pantryByName.get(ing.name) ?? 0;
+      allIngredients.push({ name: ing.name, unit: ing.unit, quantity: ing.quantity, have });
       if (have >= ing.quantity) {
         haveCount += 1;
       } else {
@@ -89,6 +92,7 @@ export async function getRecipeRecommendations(): Promise<RecipeRecommendation[]
       haveCount,
       totalCount: recipe.ingredients.length,
       missing,
+      allIngredients,
     };
   });
 

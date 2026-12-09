@@ -3,8 +3,8 @@
 import { useState, useTransition } from "react";
 import { addMeal, updateMealEntry, removeMeal, prepareMeal } from "@/lib/actions/meal-plan";
 import type { MealType } from "@/lib/date-utils";
+import RecipePicker, { type PickerRecipe, type PickerCategory } from "./RecipePicker";
 
-type RecipeOption = { id: string; name: string; servings: number };
 type Entry = {
   id: string;
   date: Date;
@@ -48,11 +48,13 @@ export default function MealPlanGrid({
   weekDays,
   entries,
   recipes,
+  categories,
   mealTypes,
 }: {
   weekDays: Date[];
   entries: Entry[];
-  recipes: RecipeOption[];
+  recipes: PickerRecipe[];
+  categories: PickerCategory[];
   mealTypes: readonly MealType[];
 }) {
   const [formTarget, setFormTarget] = useState<FormTarget | null>(null);
@@ -116,14 +118,15 @@ export default function MealPlanGrid({
                   return (
                     <td
                       key={i}
-                      className="min-w-[140px] rounded-2xl border border-black/5 bg-cream/60 p-2 align-top"
+                      className="min-w-[160px] rounded-2xl border border-black/5 bg-cream/60 p-2 align-top"
                     >
                       <div className="flex flex-col gap-1.5">
                         {dayEntries.map((entry) =>
                           formTarget?.mode === "edit" && formTarget.entry.id === entry.id ? (
-                            <AssignForm
+                            <RecipePicker
                               key={entry.id}
                               recipes={recipes}
+                              categories={categories}
                               initialRecipeId={entry.recipeId}
                               initialServings={entry.servings}
                               onCancel={() => setFormTarget(null)}
@@ -131,7 +134,7 @@ export default function MealPlanGrid({
                             />
                           ) : (
                             <div key={entry.id} className="flex flex-col gap-1">
-                              <span className="text-xs font-bold text-ink">{entry.recipe.name}</span>
+                              <span className="break-words text-xs font-bold text-ink">{entry.recipe.name}</span>
                               <span className="text-xs text-ink-soft">{entry.servings} porciones</span>
                               {entry.prepared ? (
                                 <span className="badge-mint w-fit">✔ Preparada</span>
@@ -168,8 +171,9 @@ export default function MealPlanGrid({
                         )}
 
                         {isAdding ? (
-                          <AssignForm
+                          <RecipePicker
                             recipes={recipes}
+                            categories={categories}
                             onCancel={() => setFormTarget(null)}
                             onSubmit={(recipeId, servings) => onAdd(day, mealType, recipeId, servings)}
                           />
@@ -192,61 +196,6 @@ export default function MealPlanGrid({
         </table>
       </div>
       {message && <p className="text-sm font-semibold text-mint-text">{message}</p>}
-    </div>
-  );
-}
-
-function AssignForm({
-  recipes,
-  initialRecipeId,
-  initialServings,
-  onSubmit,
-  onCancel,
-}: {
-  recipes: RecipeOption[];
-  initialRecipeId?: string;
-  initialServings?: number;
-  onSubmit: (recipeId: string, servings: number) => void;
-  onCancel: () => void;
-}) {
-  const [recipeId, setRecipeId] = useState(initialRecipeId ?? recipes[0]?.id ?? "");
-  const [servings, setServings] = useState(initialServings ?? recipes[0]?.servings ?? 4);
-
-  return (
-    <div className="flex flex-col gap-1">
-      <select
-        value={recipeId}
-        onChange={(e) => {
-          setRecipeId(e.target.value);
-          const r = recipes.find((r) => r.id === e.target.value);
-          if (r) setServings(r.servings);
-        }}
-        className="w-full rounded-lg border-2 border-black/10 px-1 py-1 text-xs"
-      >
-        {recipes.map((r) => (
-          <option key={r.id} value={r.id}>
-            {r.name}
-          </option>
-        ))}
-      </select>
-      <input
-        type="number"
-        value={servings}
-        onChange={(e) => setServings(Number(e.target.value))}
-        className="w-full rounded-lg border-2 border-black/10 px-1 py-1 text-xs"
-      />
-      <div className="flex gap-1">
-        <button
-          type="button"
-          onClick={() => recipeId && onSubmit(recipeId, servings)}
-          className="rounded-full bg-brand px-2.5 py-1 text-xs font-bold text-white hover:bg-brand-dark"
-        >
-          Guardar
-        </button>
-        <button type="button" onClick={onCancel} className="text-xs font-semibold text-ink-soft">
-          Cancelar
-        </button>
-      </div>
     </div>
   );
 }

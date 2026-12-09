@@ -121,3 +121,61 @@ export async function prepareMeal(entryId: string): Promise<PrepareMealResult> {
     return { success: false, message: `Error inesperado: ${message}` };
   }
 }
+
+// Ingredientes que casi toda cocina ya tiene y que las recetas suelen dar por hecho — al
+// terminar de planear la semana, se juntan los que de verdad se usan (con la cantidad total
+// que hace falta) para preguntar "¿lo tienes o lo agregamos?" en vez de asumir que sí.
+const PANTRY_STAPLES = [
+  "aceite", "sal", "pimienta", "azúcar", "orégano", "comino", "laurel", "canela",
+  "ajo", "cebolla", "vinagre", "mantequilla", "consomé", "caldo de pollo", "caldo de res",
+  "mostaza", "mayonesa", "catsup", "harina", "polvo para hornear", "bicarbonato", "vainilla",
+];
+
+export type PantryBasicRow = { name: string; unit: string; quantity: number };
+
+export async function getWeekPantryBasics(weekStart: Date): Promise<PantryBasicRow[]> {
+  const userId = await requireUserId();
+  const weekEnd = addDays(weekStart, 7);
+  const entries = await prisma.mealPlanEntry.findMany({
+    where: { userId, date: { gte: weekStart, lt: weekEnd }, prepared: false },
+    include: { recipe: { include: { ingredients: true } } },
+  });
+
+  const byName = new Map<string, { unit: string; quantity: number }>();
+  for (const entry of entries) {
+    const scale = entry.servings / entry.recipe.servings;
+    for (const ing of entry.recipe.ingredients) {
+      const lower = ing.name.toLowerCase();
+      if (!PANTRY_STAPLES.some((s) => lower.includes(s))) continue;
+      const prev = byName.get(ing.name);
+      const qty = ing.quantity * scale;
+      if (prev) prev.quantity += qty;
+      else byName.set(ing.name, { unit: ing.unit, quantity: qty });
+    }
+  }
+
+  return Array.from(byName.entries()).map(([name, v]) => ({
+    name,
+    unit: v.unit,
+    quantity: Math.round(v.quantity * 100) / 100,
+  }));
+}
+
+// El usuario dice "no lo tengo" para un básico de despensa sugerido -> se agrega a Mi lista
+// igual que cualquier producto agregado a mano.
+export async function confirmPantryBasic(formData: FormData) {
+  const userId = await requireUserId();
+  const name = String(formData.get("name") ?? "").trim();
+  const unit = String(formData.get("unit") ?? "pza").trim() || "pza";
+  const quantity = Number(formData.get("quantity") ?? 1);
+  if (!name) return;
+
+  const product = await prisma.product.upsert({
+    where: { userId_name: { userId, name } },
+    update: {},
+    create: { userId, name, unit },
+  });
+  await prisma.shoppingListItem.create({ data: { userId, productId: product.id, quantity } });
+  revalidatePath("/lista-compra");
+  revalidatePath("/menu-semanal");
+}

@@ -3,8 +3,8 @@
 import { useState, useTransition } from "react";
 import { addMeal, updateMealEntry, removeMeal, prepareMeal } from "@/lib/actions/meal-plan";
 import type { MealType } from "@/lib/date-utils";
+import RecipePicker, { type PickerRecipe, type PickerCategory } from "./RecipePicker";
 
-type RecipeOption = { id: string; name: string; servings: number };
 type Entry = {
   id: string;
   date: Date;
@@ -33,11 +33,13 @@ export default function DayMealPlan({
   day,
   entries,
   recipes,
+  categories,
   mealTypes,
 }: {
   day: Date;
   entries: Entry[];
-  recipes: RecipeOption[];
+  recipes: PickerRecipe[];
+  categories: PickerCategory[];
   mealTypes: readonly MealType[];
 }) {
   const [formTarget, setFormTarget] = useState<FormTarget | null>(null);
@@ -89,9 +91,10 @@ export default function DayMealPlan({
             <div className="flex flex-col gap-1.5">
               {mealEntries.map((entry) =>
                 formTarget?.mode === "edit" && formTarget.entry.id === entry.id ? (
-                  <AssignForm
+                  <RecipePicker
                     key={entry.id}
                     recipes={recipes}
+                    categories={categories}
                     initialRecipeId={entry.recipeId}
                     initialServings={entry.servings}
                     onCancel={() => setFormTarget(null)}
@@ -99,7 +102,7 @@ export default function DayMealPlan({
                   />
                 ) : (
                   <div key={entry.id} className="flex flex-wrap items-center gap-2">
-                    <span className="text-sm font-bold">{entry.recipe.name}</span>
+                    <span className="break-words text-sm font-bold">{entry.recipe.name}</span>
                     <span className="text-xs text-ink-soft">{entry.servings} 👤</span>
                     {entry.prepared ? (
                       <span className="badge-mint">✔ Preparada</span>
@@ -133,8 +136,9 @@ export default function DayMealPlan({
               )}
 
               {isAdding ? (
-                <AssignForm
+                <RecipePicker
                   recipes={recipes}
+                  categories={categories}
                   onCancel={() => setFormTarget(null)}
                   onSubmit={(recipeId, servings) => onAdd(mealType, recipeId, servings)}
                 />
@@ -152,59 +156,6 @@ export default function DayMealPlan({
         );
       })}
       {message && <p className="text-sm font-semibold text-mint-text">{message}</p>}
-    </div>
-  );
-}
-
-function AssignForm({
-  recipes,
-  initialRecipeId,
-  initialServings,
-  onSubmit,
-  onCancel,
-}: {
-  recipes: RecipeOption[];
-  initialRecipeId?: string;
-  initialServings?: number;
-  onSubmit: (recipeId: string, servings: number) => void;
-  onCancel: () => void;
-}) {
-  const [recipeId, setRecipeId] = useState(initialRecipeId ?? recipes[0]?.id ?? "");
-  const [servings, setServings] = useState(initialServings ?? recipes[0]?.servings ?? 4);
-
-  return (
-    <div className="flex flex-wrap items-center gap-1.5">
-      <select
-        value={recipeId}
-        onChange={(e) => {
-          setRecipeId(e.target.value);
-          const r = recipes.find((r) => r.id === e.target.value);
-          if (r) setServings(r.servings);
-        }}
-        className="rounded-lg border-2 border-black/10 px-1.5 py-1 text-xs"
-      >
-        {recipes.map((r) => (
-          <option key={r.id} value={r.id}>
-            {r.name}
-          </option>
-        ))}
-      </select>
-      <input
-        type="number"
-        value={servings}
-        onChange={(e) => setServings(Number(e.target.value))}
-        className="w-14 rounded-lg border-2 border-black/10 px-1.5 py-1 text-xs"
-      />
-      <button
-        type="button"
-        onClick={() => recipeId && onSubmit(recipeId, servings)}
-        className="rounded-full bg-brand px-2.5 py-1 text-xs font-bold text-white hover:bg-brand-dark"
-      >
-        Guardar
-      </button>
-      <button type="button" onClick={onCancel} className="text-xs font-semibold text-ink-soft">
-        Cancelar
-      </button>
     </div>
   );
 }

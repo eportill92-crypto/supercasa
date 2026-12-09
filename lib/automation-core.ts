@@ -66,14 +66,14 @@ export async function runLacomerOrderForUser(
       return {
         logId: "",
         success: false,
-        message: "Guarda tus credenciales de La Comer en Configuración primero",
+        message: "Guarda tus credenciales de La Comer en Mis súpers primero",
       };
     }
     if (!address) {
       return {
         logId: "",
         success: false,
-        message: "Guarda tu dirección de entrega en Configuración primero",
+        message: "Guarda tu dirección de entrega en Ajustes primero",
       };
     }
 

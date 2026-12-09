@@ -5,33 +5,45 @@ import { createPortal } from "react-dom";
 import Link from "next/link";
 import { logoutAction } from "@/lib/actions/auth";
 
-const SECTIONS: {
+function buildSections(supersBadge: string): {
   label: string;
   items: { href: string; label: string; icon: string; badge?: string }[];
-}[] = [
-  {
-    label: "Tu súper",
-    items: [
-      { href: "/pedir-super", label: "Pedir el súper", icon: "🛒" },
-      { href: "/lista-compra", label: "Mi lista", icon: "🧾" },
-      { href: "/pedidos", label: "Pedidos", icon: "📋", badge: "Historial" },
-      { href: "/configuracion#credenciales", label: "Mis credenciales", icon: "🔑", badge: "La Comer" },
-    ],
-  },
-  {
-    label: "Tu comida",
-    items: [
-      { href: "/recetas", label: "Recetario", icon: "📖", badge: "📷 Agregar con foto" },
-      { href: "/menu-semanal", label: "Ver mi semana", icon: "📅" },
-    ],
-  },
-  {
-    label: "Cuenta",
-    items: [{ href: "/configuracion", label: "Configuración", icon: "⚙️" }],
-  },
-];
+}[] {
+  return [
+    {
+      label: "Tú",
+      items: [
+        { href: "/mi-perfil", label: "Mi perfil", icon: "👤" },
+        { href: "/mis-supers", label: "Mis súpers", icon: "🏬", badge: supersBadge },
+        { href: "/lista-compra", label: "Mi lista", icon: "🧾" },
+      ],
+    },
+    {
+      label: "Hacer",
+      items: [
+        { href: "/pedir-super", label: "Pedir el súper", icon: "🛒" },
+        { href: "/menu-semanal", label: "Planear mi semana", icon: "📅" },
+        { href: "/recetas", label: "Recetario", icon: "📖" },
+        { href: "/pedidos", label: "Mis pedidos", icon: "📋", badge: "Historial" },
+      ],
+    },
+    {
+      label: "",
+      items: [{ href: "/ajustes", label: "Ajustes", icon: "⚙️" }],
+    },
+  ];
+}
 
-export default function AccountMenu({ name, email }: { name: string | null; email: string }) {
+export default function AccountMenu({
+  name,
+  email,
+  supersConnected,
+}: {
+  name: string | null;
+  email: string;
+  supersConnected: boolean;
+}) {
+  const SECTIONS = buildSections(supersConnected ? "1 conectado" : "Conectar");
   const [open, setOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
   const initial = (name || email || "?").trim().charAt(0).toUpperCase();
@@ -65,11 +77,13 @@ export default function AccountMenu({ name, email }: { name: string | null; emai
             </div>
 
             <div className="flex-1 overflow-y-auto py-2">
-              {SECTIONS.map((section) => (
-                <div key={section.label}>
-                  <div className="px-5 pt-4 pb-1 text-[10.5px] font-extrabold uppercase tracking-wide text-ink-soft/80">
-                    {section.label}
-                  </div>
+              {SECTIONS.map((section, i) => (
+                <div key={i} className={!section.label ? "mt-2 border-t border-black/5 pt-2" : undefined}>
+                  {section.label && (
+                    <div className="px-5 pt-4 pb-1 text-[10.5px] font-extrabold uppercase tracking-wide text-ink-soft/80">
+                      {section.label}
+                    </div>
+                  )}
                   {section.items.map((item) => (
                     <Link
                       key={item.href}

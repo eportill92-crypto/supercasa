@@ -5,6 +5,7 @@ import Link from "next/link";
 import { auth } from "@/auth";
 import RegisterServiceWorker from "@/components/RegisterServiceWorker";
 import AccountMenu from "@/components/AccountMenu";
+import { hasLacomerCredentials } from "@/lib/actions/settings";
 import "./globals.css";
 
 // Tipografías del Manual de Identidad v1.0: DM Sans para texto y UI, Instrument Serif
@@ -58,6 +59,7 @@ export const viewport: Viewport = {
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {
   const session = await auth();
+  const supersConnected = session?.user ? (await hasLacomerCredentials()).configured : false;
 
   return (
     <html
@@ -76,7 +78,11 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
             </Link>
             <div className="flex shrink-0 items-center gap-6 text-sm">
               {session?.user ? (
-                <AccountMenu name={session.user.name ?? null} email={session.user.email ?? ""} />
+                <AccountMenu
+                  name={session.user.name ?? null}
+                  email={session.user.email ?? ""}
+                  supersConnected={supersConnected}
+                />
               ) : (
                 <>
                   <Link href="/#funcionalidades" className="hidden font-semibold text-ink-soft hover:text-ink sm:inline">

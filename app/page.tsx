@@ -38,13 +38,26 @@ export default async function Home() {
       {!readyToAutomate && (
         <div className="card border-sun/30 bg-sun-light/60 text-sm text-sun-text">
           <span className="mr-1">💡</span>
-          Para poder pedir automáticamente en La Comer necesitas guardar{" "}
-          {!configured && "tus credenciales"}
-          {!configured && !address && " y "}
-          {!address && "tu dirección de entrega"} en{" "}
-          <Link href="/configuracion" className="font-bold underline">
-            Configuración
-          </Link>
+          Para poder pedir automáticamente en La Comer necesitas guardar
+          {!configured && (
+            <>
+              {" "}
+              tus credenciales en{" "}
+              <Link href="/mis-supers" className="font-bold underline">
+                Mis súpers
+              </Link>
+            </>
+          )}
+          {!configured && !address && " y"}
+          {!address && (
+            <>
+              {" "}
+              tu dirección de entrega en{" "}
+              <Link href="/ajustes" className="font-bold underline">
+                Ajustes
+              </Link>
+            </>
+          )}
           .
         </div>
       )}

@@ -1,12 +1,13 @@
 export const dynamic = "force-dynamic";
 
 import Link from "next/link";
-import { getWeekMealPlan } from "@/lib/actions/meal-plan";
+import { getWeekMealPlan, getWeekPantryBasics } from "@/lib/actions/meal-plan";
 import { getMonday, addDays, MEAL_TYPES } from "@/lib/date-utils";
 import { listAllRecipes } from "@/lib/actions/recipes";
 import { listRecipeCategories } from "@/lib/actions/categories";
 import MealPlanGrid from "@/components/MealPlanGrid";
 import DayMealPlan from "@/components/DayMealPlan";
+import PantryBasicsChecklist from "@/components/PantryBasicsChecklist";
 
 function isoDate(d: Date) {
   return d.toISOString().slice(0, 10);
@@ -17,7 +18,7 @@ const DAY_LABELS = ["LUN", "MAR", "MIÉ", "JUE", "VIE", "SÁB", "DOM"];
 export default async function MenuSemanalPage({
   searchParams,
 }: {
-  searchParams: Promise<{ week?: string; view?: string; day?: string; cat?: string }>;
+  searchParams: Promise<{ week?: string; view?: string; day?: string }>;
 }) {
   const params = await searchParams;
   const baseDate = params.week ? new Date(`${params.week}T00:00:00.000Z`) : new Date();
@@ -27,15 +28,23 @@ export default async function MenuSemanalPage({
   const view = params.view === "dia" ? "dia" : "semana";
   const selectedDay = params.day ? new Date(`${params.day}T00:00:00.000Z`) : weekDays[0];
 
-  const [entries, recipes, recipeCategories] = await Promise.all([
+  const [entries, recipes, recipeCategories, pantryBasics] = await Promise.all([
     getWeekMealPlan(weekStart),
     listAllRecipes(),
     listRecipeCategories(),
+    getWeekPantryBasics(weekStart),
   ]);
 
   const prevWeek = isoDate(addDays(weekStart, -7));
   const nextWeek = isoDate(addDays(weekStart, 7));
-  const filteredRecipes = params.cat ? recipes.filter((r) => r.recipeCategoryId === params.cat) : recipes;
+  const pickerRecipes = recipes.map((r) => ({
+    id: r.id,
+    name: r.name,
+    servings: r.servings,
+    categoryId: r.recipeCategoryId,
+    categoryName: r.recipeCategory?.name ?? null,
+    categoryEmoji: r.recipeCategory?.emoji ?? null,
+  }));
 
   return (
     <div className="flex flex-col gap-6">
@@ -106,7 +115,8 @@ export default async function MenuSemanalPage({
           <DayMealPlan
             day={selectedDay}
             entries={entries}
-            recipes={recipes.map((r) => ({ id: r.id, name: r.name, servings: r.servings }))}
+            recipes={pickerRecipes}
+            categories={recipeCategories}
             mealTypes={MEAL_TYPES}
           />
         </>
@@ -114,52 +124,18 @@ export default async function MenuSemanalPage({
         <MealPlanGrid
           weekDays={weekDays}
           entries={entries}
-          recipes={recipes.map((r) => ({ id: r.id, name: r.name, servings: r.servings }))}
+          recipes={pickerRecipes}
+          categories={recipeCategories}
           mealTypes={MEAL_TYPES}
         />
       )}
 
-      <section>
-        <div className="mb-2 flex items-center justify-between">
-          <h2 className="text-xs font-extrabold uppercase tracking-wide text-ink-soft">Recetario</h2>
-          <Link href="/recetas" className="text-xs font-bold text-mint-text">
-            Ver todo →
-          </Link>
-        </div>
-        <div className="mb-3 flex gap-2 overflow-x-auto">
-          <Link
-            href={`/menu-semanal?week=${isoDate(weekStart)}&view=${view}${view === "dia" ? `&day=${isoDate(selectedDay)}` : ""}`}
-            className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-bold ${!params.cat ? "bg-mint text-white" : "border-2 border-black/10 bg-white"}`}
-          >
-            Todas
-          </Link>
-          {recipeCategories.map((c) => (
-            <Link
-              key={c.id}
-              href={`/menu-semanal?week=${isoDate(weekStart)}&view=${view}${view === "dia" ? `&day=${isoDate(selectedDay)}` : ""}&cat=${c.id}`}
-              className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-bold ${params.cat === c.id ? "bg-mint text-white" : "border-2 border-black/10 bg-white"}`}
-            >
-              {c.emoji} {c.name}
-            </Link>
-          ))}
-        </div>
-        <div className="flex gap-3 overflow-x-auto pb-1">
-          {filteredRecipes.slice(0, 10).map((r) => (
-            <div key={r.id} className="card w-36 shrink-0 !p-3">
-              <div className="text-xs font-bold">{r.name}</div>
-              <span className={r.userId ? "badge-mint mt-1.5 inline-block" : "badge-sun mt-1.5 inline-block"}>
-                {r.userId ? "Tuya" : "Base"}
-              </span>
-            </div>
-          ))}
-          {filteredRecipes.length === 0 && <p className="text-sm text-ink-soft">No hay recetas en esta categoría.</p>}
-        </div>
-      </section>
+      <PantryBasicsChecklist rows={pantryBasics} />
 
       <Link href="/lista-compra" className="card flex items-center gap-3 !p-4">
         <span className="text-xl">🧾</span>
         <div className="flex-1">
-          <div className="text-sm font-bold">Ver lista de súper</div>
+          <div className="text-sm font-bold">Ver lista hasta ahora</div>
           <div className="text-xs text-ink-soft">
             Ahí puedes agregar higiene, limpieza y todo lo que no es comida.
           </div>

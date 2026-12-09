@@ -26,7 +26,7 @@ export async function updateProfileAction(formData: FormData) {
   const userId = await requireUserId();
   const name = String(formData.get("name") ?? "").trim();
   await prisma.user.update({ where: { id: userId }, data: { name: name || null } });
-  revalidatePath("/configuracion");
+  revalidatePath("/mi-perfil");
 }
 
 export type ChangePasswordResult = { error: string } | { success: string };
@@ -57,7 +57,7 @@ export async function changePasswordAction(formData: FormData): Promise<ChangePa
 
   const passwordHash = await bcrypt.hash(newPassword, 12);
   await prisma.user.update({ where: { id: userId }, data: { passwordHash } });
-  revalidatePath("/configuracion");
+  revalidatePath("/ajustes");
   return {
     success: user?.passwordHash
       ? "Contraseña actualizada."
@@ -80,13 +80,13 @@ export async function saveLacomerCredentials(formData: FormData) {
     create: { userId, provider: "lacomer", emailEnc: encrypt(email), passwordEnc: encrypt(password) },
   });
 
-  revalidatePath("/configuracion");
+  revalidatePath("/mis-supers");
 }
 
 export async function clearLacomerCredentials() {
   const userId = await requireUserId();
   await prisma.credential.deleteMany({ where: { userId } });
-  revalidatePath("/configuracion");
+  revalidatePath("/mis-supers");
 }
 
 export async function hasLacomerCredentials(): Promise<{ configured: boolean }> {
@@ -124,7 +124,7 @@ export async function saveDeliveryAddress(formData: FormData) {
     });
   }
 
-  revalidatePath("/configuracion");
+  revalidatePath("/ajustes");
 }
 
 export async function getDefaultAddress() {
@@ -145,7 +145,7 @@ export async function setAutoOrderEnabled(formData: FormData) {
   const userId = await requireUserId();
   const enabled = formData.get("autoOrderEnabled") === "on";
   await prisma.user.update({ where: { id: userId }, data: { autoOrderEnabled: enabled } });
-  revalidatePath("/configuracion");
+  revalidatePath("/ajustes");
 }
 
 // Con qué pagar en el checkout de La Comer (Efectivo / Visa-Mastercard / American Express) —
@@ -165,5 +165,5 @@ export async function setPreferredPaymentMethod(formData: FormData) {
     throw new Error("Método de pago inválido");
   }
   await prisma.user.update({ where: { id: userId }, data: { preferredPaymentMethod: value } });
-  revalidatePath("/configuracion");
+  revalidatePath("/ajustes");
 }

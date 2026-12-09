@@ -7,8 +7,13 @@ generator client {
 }
 
 datasource db {
-  provider = "postgresql"
-  url      = env("DATABASE_URL")
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  // DATABASE_URL apunta al pooler de Supabase (pgbouncer, modo transacción) — correcto para
+  // las queries normales de la app, pero su modo transacción no sostiene el advisory lock que
+  // "prisma migrate deploy" necesita durante el build, y el build se quedaba colgado ahí.
+  // directUrl es una conexión directa (sin pooler) que Prisma usa solo para migrate/introspect.
+  directUrl = env("DIRECT_URL")
 }
 
 // --- Cuentas (Auth.js) ---

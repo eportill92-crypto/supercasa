@@ -12,7 +12,7 @@ export default async function PedirSuperPage() {
   return (
     <div className="flex flex-col gap-8">
       <div>
-        <h1 className="text-3xl font-extrabold">🛒 Pedir el súper</h1>
+        <h1 className="font-serif text-3xl">🛒 Pedir el súper</h1>
         <p className="mt-1 text-sm text-ink-soft">
           Arma tu pedido por categoría. Lo que agregues aquí se suma a{" "}
           <Link href="/lista-compra" className="font-bold text-brand underline">

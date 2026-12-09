@@ -12,43 +12,45 @@
 }
 
 @theme inline {
-  --color-background: #fffbf5;
-  --color-foreground: #292524;
-  --font-sans: var(--font-geist-sans);
+  --color-background: #f7f3ef;
+  --color-foreground: #2a1422;
+  --font-sans: var(--font-dm-sans);
+  --font-serif: var(--font-instrument-serif);
+  --font-logo: var(--font-unbounded);
   --font-mono: var(--font-geist-mono);
 
-  /* Paleta verde bosque + oliva + crema, inspirada en la referencia de marca del usuario
-     (estilo Whole Foods pero más startup/tech: verde oscuro, fotografía lifestyle, tipografía
-     sans en vez de serif editorial). grape es alias de brand (mismo verde), igual que antes
-     cuando brand era el azul navy. */
-  --color-cream: #fffff4;
-  --color-ink: #1c2333;
-  --color-ink-soft: #5c6577;
+  /* Paleta morada del Manual de Identidad v1.0 (dic. 2026): Ciruela Noir como base oscura,
+     Morado Supercasa como color principal, Vino Violeta de secundario y Violeta Eléctrico
+     como acento vivo. grape sigue siendo alias de brand, igual que antes. berry (rojo de
+     peligro/eliminar) no es parte del manual — se deja igual, es un color semántico de UI. */
+  --color-cream: #f7f3ef;
+  --color-ink: #2a1422;
+  --color-ink-soft: #6b5a68;
 
-  --color-brand: #1b4332;
-  --color-brand-dark: #0f2e21;
-  --color-brand-light: #d7e8d4;
-  --color-brand-text: #163325;
+  --color-brand: #5b2366;
+  --color-brand-dark: #2a1422;
+  --color-brand-light: #e9e1f4;
+  --color-brand-text: #2a1422;
 
-  --color-mint: #a3c178;
-  --color-mint-dark: #52922f;
-  --color-mint-light: #eef2dc;
-  --color-mint-text: #45591f;
+  --color-mint: #8a4fe8;
+  --color-mint-dark: #5b2366;
+  --color-mint-light: #b7d1ea;
+  --color-mint-text: #5b2366;
 
-  --color-grape: #1b4332;
-  --color-grape-dark: #0f2e21;
-  --color-grape-light: #d7e8d4;
-  --color-grape-text: #163325;
+  --color-grape: #5b2366;
+  --color-grape-dark: #2a1422;
+  --color-grape-light: #e9e1f4;
+  --color-grape-text: #2a1422;
 
   --color-berry: #7a1f10;
   --color-berry-dark: #5c160c;
   --color-berry-light: #f4ddd6;
   --color-berry-text: #390400;
 
-  --color-sun: #a8791f;
-  --color-sun-dark: #6b4d13;
-  --color-sun-light: #f3e8d1;
-  --color-sun-text: #6b4d13;
+  --color-sun: #6e1f45;
+  --color-sun-dark: #4a1530;
+  --color-sun-light: #f4e3ed;
+  --color-sun-text: #6e1f45;
 }
 
 body {

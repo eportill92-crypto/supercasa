@@ -20,7 +20,7 @@ export default async function BasicosHogarPage() {
         <Link href="/pedir-super" className="btn-ghost !px-2">
           ←
         </Link>
-        <h1 className="text-2xl font-extrabold">✨ Básicos del hogar</h1>
+        <h1 className="font-serif text-2xl">✨ Básicos del hogar</h1>
       </div>
 
       <div className="card border-brand/20 bg-brand-light/50 text-sm text-brand-text">

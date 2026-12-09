@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { DM_Sans, Instrument_Serif, Unbounded, Geist_Mono } from "next/font/google";
 import Image from "next/image";
 import Link from "next/link";
 import { auth } from "@/auth";
@@ -7,9 +7,27 @@ import RegisterServiceWorker from "@/components/RegisterServiceWorker";
 import AccountMenu from "@/components/AccountMenu";
 import "./globals.css";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+// Tipografías del Manual de Identidad v1.0: DM Sans para texto y UI, Instrument Serif
+// (editorial, condensada) para títulos — ver globals.css (--font-sans / --font-serif) y la
+// regla global que aplica el serif a h1/h2 en toda la app. El logotipo "Chispa" que elegimos
+// (pág. 4 del manual) va emparejado ahí con la tipografía C: Unbounded — geométrica y
+// expandida — así que el wordmark "supercasa" usa esa, no DM Sans.
+const dmSans = DM_Sans({
+  variable: "--font-dm-sans",
   subsets: ["latin"],
+});
+
+const instrumentSerif = Instrument_Serif({
+  variable: "--font-instrument-serif",
+  subsets: ["latin"],
+  weight: "400",
+  style: ["normal", "italic"],
+});
+
+const unbounded = Unbounded({
+  variable: "--font-unbounded",
+  subsets: ["latin"],
+  weight: ["500", "700"],
 });
 
 const geistMono = Geist_Mono({
@@ -35,7 +53,7 @@ export const metadata: Metadata = {
 // la app instalada) del azul de marca en vez del gris/blanco por default.
 export const viewport: Viewport = {
   colorScheme: "light",
-  themeColor: "#1b4332",
+  themeColor: "#5b2366",
 };
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {
@@ -44,7 +62,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="es"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${dmSans.variable} ${instrumentSerif.variable} ${unbounded.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="flex min-h-full flex-col bg-cream text-ink">
         <RegisterServiceWorker />
@@ -54,7 +72,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
               <span className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full">
                 <Image src="/icon.png" alt="" width={40} height={40} />
               </span>
-              <span>Super<span className="text-brand">Casa</span></span>
+              <span className="lowercase font-logo font-bold">supercasa</span>
             </Link>
             <div className="flex shrink-0 items-center gap-6 text-sm">
               {session?.user ? (
@@ -74,7 +92,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         </header>
         <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-6 sm:px-6">{children}</main>
         <footer className="border-t border-black/5 py-6 text-center text-xs text-ink-soft">
-          🛒 SuperCasa — planeación semanal, recetario y pedidos automáticos para tu supermercado
+          🛒 supercasa — planeación semanal, recetario y pedidos automáticos para tu supermercado
         </footer>
       </body>
     </html>

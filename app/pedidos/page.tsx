@@ -19,7 +19,7 @@ export default async function PedidosPage() {
   return (
     <div className="flex flex-col gap-8">
       <div>
-        <h1 className="text-3xl font-extrabold">📋 Pedidos</h1>
+        <h1 className="font-serif text-3xl">📋 Pedidos</h1>
         <p className="mt-1 text-sm text-ink-soft">
           Registra lo que compraste (en La Comer o en tienda) para llevar tu historial de
           pedidos. El formulario ya viene precargado con tu último pedido.

@@ -1,5 +1,6 @@
 export const dynamic = "force-dynamic";
 
+import Image from "next/image";
 import Link from "next/link";
 import LoginForm from "@/components/LoginForm";
 
@@ -13,10 +14,10 @@ export default async function LoginPage({
   return (
     <div className="mx-auto flex max-w-sm flex-col gap-6 py-12">
       <div className="text-center">
-        <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-brand-light text-2xl">
-          🛒
+        <div className="mx-auto flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-full">
+          <Image src="/icon.png" alt="" width={56} height={56} />
         </div>
-        <h1 className="mt-3 text-2xl font-extrabold">SuperCasa</h1>
+        <h1 className="mt-3 text-2xl font-logo font-bold lowercase">supercasa</h1>
         <p className="mt-1 text-sm text-ink-soft">Inicia sesión para pedir, planear y cocinar.</p>
       </div>
       <div className="card">

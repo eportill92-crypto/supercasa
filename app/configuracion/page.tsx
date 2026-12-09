@@ -28,7 +28,7 @@ export default async function ConfiguracionPage() {
   return (
     <div className="flex flex-col gap-8">
       <div>
-        <h1 className="text-3xl font-extrabold">⚙️ Configuración</h1>
+        <h1 className="font-serif text-3xl">⚙️ Configuración</h1>
         <p className="mt-1 text-sm text-ink-soft">
           Tu perfil, contraseña, credenciales de La Comer y dirección de entrega.
         </p>

@@ -29,7 +29,7 @@ export default async function Home() {
   return (
     <div className="flex flex-col gap-8">
       <div>
-        <h1 className="text-3xl font-extrabold">Hola{firstName ? `, ${firstName}` : ""} 👋</h1>
+        <h1 className="font-serif text-3xl">Hola{firstName ? `, ${firstName}` : ""} 👋</h1>
         <p className="mt-1 text-sm text-ink-soft">
           {new Date().toLocaleDateString("es-MX", { dateStyle: "long" })}. ¿Qué quieres hacer hoy?
         </p>
@@ -55,7 +55,7 @@ export default async function Home() {
         <Link
           href="/pedir-super"
           className="rounded-3xl p-6 text-white shadow-lg transition hover:-translate-y-0.5"
-          style={{ background: "linear-gradient(135deg,#1b4332 0%,#0f2e21 100%)" }}
+          style={{ background: "linear-gradient(135deg,#5b2366 0%,#2a1422 100%)" }}
         >
           <div className="flex items-center justify-between">
             <span className="text-3xl">🛒</span>
@@ -77,7 +77,7 @@ export default async function Home() {
         <Link
           href="/menu-semanal"
           className="rounded-3xl p-6 text-white shadow-lg transition hover:-translate-y-0.5"
-          style={{ background: "linear-gradient(135deg,#52922f 0%,#2f5c1a 100%)" }}
+          style={{ background: "linear-gradient(135deg,#8a4fe8 0%,#5b2366 100%)" }}
         >
           <div className="flex items-center justify-between">
             <span className="text-3xl">📅</span>
@@ -97,7 +97,7 @@ export default async function Home() {
         <Link
           href="/recetas"
           className="rounded-3xl p-6 text-white shadow-lg transition hover:-translate-y-0.5"
-          style={{ background: "linear-gradient(135deg,#9a6b2f 0%,#6b4718 100%)" }}
+          style={{ background: "linear-gradient(135deg,#6e1f45 0%,#2a1422 100%)" }}
         >
           <div className="flex items-center justify-between">
             <span className="text-3xl">📖</span>

@@ -20,7 +20,7 @@ export default async function RecetasPage({
   return (
     <div className="flex flex-col gap-8">
       <div>
-        <h1 className="text-3xl font-extrabold">📖 Recetario</h1>
+        <h1 className="font-serif text-3xl">📖 Recetario</h1>
         <p className="mt-1 text-sm text-ink-soft">
           Ordenadas para cocinar fácil: primero tus recetas y las que ya has preparado, luego
           las que menos ingredientes te falten.

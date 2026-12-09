@@ -23,6 +23,11 @@ model User {
   createdAt     DateTime  @default(now())
   autoOrderEnabled Boolean @default(false) // opt-in: si está activo, el robot programado (cron) lo incluye
   preferredPaymentMethod String @default("efectivo") // efectivo | visa_mastercard | amex — para que el repartidor traiga la máquina correcta en pago contra entrega
+  // Onboarding: null = todavía no lo ha corrido (cuentas nuevas) — ver app/bienvenida. Las
+  // cuentas que ya existían antes de este campo se backfillean a "ya hecho" en la migración,
+  // para no mandarlas a un onboarding sorpresa que no pidieron.
+  onboardingCompletedAt DateTime?
+  householdSize         Int? // "¿para cuántas personas compras?" — default de porciones al crear recetas
 
   accounts Account[]
   sessions Session[]

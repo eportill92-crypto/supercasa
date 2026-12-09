@@ -1,5 +1,6 @@
 export const dynamic = "force-dynamic";
 
+import Link from "next/link";
 import {
   saveDeliveryAddress,
   getDefaultAddress,
@@ -123,6 +124,10 @@ export default async function AjustesPage() {
         </p>
         <ChangePasswordForm hasPassword={profile.hasPassword} />
       </section>
+
+      <Link href="/bienvenida" className="text-center text-sm font-bold text-ink-soft underline">
+        Volver a configurar (onboarding)
+      </Link>
     </div>
   );
 }

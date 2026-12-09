@@ -1,17 +1,26 @@
 export const dynamic = "force-dynamic";
 
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { computeShoppingList } from "@/lib/actions/shopping-list";
 import { hasLacomerCredentials, getDefaultAddress } from "@/lib/actions/settings";
 import { getWeekMealPlan } from "@/lib/actions/meal-plan";
 import { getMonday } from "@/lib/date-utils";
+import { isOnboardingComplete } from "@/lib/actions/onboarding";
 import LandingPage from "@/components/LandingPage";
 
 export default async function Home() {
   const session = await auth();
   if (!session?.user) {
     return <LandingPage />;
+  }
+
+  // Cuentas nuevas (onboardingCompletedAt null) pasan primero por /bienvenida — las que ya
+  // existían quedaron marcadas como "ya hecho" en la migración, así que esto nunca les
+  // aparece de sorpresa a usuarios establecidos.
+  if (!(await isOnboardingComplete())) {
+    redirect("/bienvenida");
   }
 
   const monday = getMonday(new Date());

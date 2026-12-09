@@ -3,12 +3,7 @@ export const dynamic = "force-dynamic";
 import Link from "next/link";
 import { addManualShoppingItem } from "@/lib/actions/shopping-list";
 import { listProductCategories } from "@/lib/actions/categories";
-
-const BASICS: { section: string; emoji: string; category: string; items: string[] }[] = [
-  { section: "Cocina y despensa", emoji: "🍳", category: "Abarrotes y despensa", items: ["Aceite vegetal", "Sal", "Azúcar", "Arroz", "Frijol", "Café", "Té"] },
-  { section: "Limpieza", emoji: "🧽", category: "Limpieza del hogar", items: ["Detergente para trastes", "Cloro", "Papel higiénico", "Bolsas de basura"] },
-  { section: "Higiene personal", emoji: "🧴", category: "Higiene personal", items: ["Jabón de manos", "Pasta de dientes", "Cepillo de dientes", "Shampoo"] },
-];
+import { BASICS_HOGAR as BASICS } from "@/lib/basics-hogar-seed";
 
 export default async function BasicosHogarPage() {
   const categories = await listProductCategories();

@@ -3,6 +3,7 @@ import { DM_Sans, Instrument_Serif, Unbounded, Geist_Mono } from "next/font/goog
 import Link from "next/link";
 import { auth } from "@/auth";
 import RegisterServiceWorker from "@/components/RegisterServiceWorker";
+import AppLaunchSplash from "@/components/AppLaunchSplash";
 import AccountMenu from "@/components/AccountMenu";
 import TopNav from "@/components/TopNav";
 import BottomTabBar from "@/components/BottomTabBar";
@@ -43,10 +44,24 @@ export const metadata: Metadata = {
   description: "Planeación semanal, recetario y pedidos automáticos a tu supermercado.",
   appleWebApp: {
     // Le dice a iOS que al agregarla a pantalla de inicio abra en modo app (sin la barra del
-    // navegador) en vez de como un simple acceso directo a Safari.
+    // navegador) en vez de como un simple acceso directo a Safari. A diferencia de Android/
+    // Chrome (que arma su splash solo con el manifest), iOS solo muestra un splash con estas
+    // imágenes exactas por tamaño de pantalla — si no, se ve un parpadeo en blanco al abrir.
     capable: true,
     title: "SuperCasa",
     statusBarStyle: "default",
+    startupImage: [
+      { url: "/splash/iphone-se1-640x1136.png", media: "(device-width: 320px) and (device-height: 568px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" },
+      { url: "/splash/iphone-750x1334.png", media: "(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" },
+      { url: "/splash/iphone-1242x2208.png", media: "(device-width: 414px) and (device-height: 736px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" },
+      { url: "/splash/iphone-1125x2436.png", media: "(device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" },
+      { url: "/splash/iphone-828x1792.png", media: "(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" },
+      { url: "/splash/iphone-1242x2688.png", media: "(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" },
+      { url: "/splash/iphone-1170x2532.png", media: "(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" },
+      { url: "/splash/iphone-1284x2778.png", media: "(device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" },
+      { url: "/splash/iphone-1179x2556.png", media: "(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" },
+      { url: "/splash/iphone-1290x2796.png", media: "(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" },
+    ],
   },
 };
 
@@ -70,6 +85,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
     >
       <body className="flex min-h-full flex-col bg-cream text-ink">
         <RegisterServiceWorker />
+        {session?.user && <AppLaunchSplash />}
         <header className="sticky top-0 z-10 border-b border-black/5 bg-white/90 backdrop-blur">
           <div className="mx-auto flex max-w-[1400px] items-center justify-between gap-4 px-6 py-3 sm:px-10 lg:px-16">
             <Link href="/" className="flex shrink-0 items-center gap-2 text-2xl font-extrabold tracking-tight">

@@ -15,7 +15,7 @@ export default async function LoginPage({
     <div className="mx-auto grid max-w-5xl gap-0 py-4 lg:grid-cols-2 lg:gap-10 lg:py-10">
       <div className="relative hidden flex-col justify-between overflow-hidden rounded-3xl bg-[#2a1422] p-10 lg:flex">
         <div className="flex items-start justify-between">
-          <ChispaLogo className="h-10 w-10 text-[#b48bea]" />
+          <ChispaLogo className="h-10 w-10 text-[#b48bea]" monochrome />
           <Sparkle className="h-7 w-7 text-[#b7d1ea]" />
         </div>
         <div className="relative">

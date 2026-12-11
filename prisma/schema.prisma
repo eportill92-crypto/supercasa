@@ -55,6 +55,8 @@ model User {
   automationLogs    AutomationLog[]
   productCategories ProductCategory[]
   recipeCategories  RecipeCategory[]
+  tastelists        Tastelist[]
+  tastelistFollows  TastelistFollow[]
 }
 
 // Cuenta familiar: un hogar que comparte lista de compra, plan semanal, recetas propias y
@@ -318,6 +320,7 @@ model Recipe {
 
   ingredients     RecipeIngredient[]
   mealPlanEntries MealPlanEntry[]
+  tastelistItems  TastelistItem[]
 }
 
 // Categoría de receta para el Recetario (Desayunos, Comidas, Cenas, o dietas como "Antiinflamatorio").
@@ -377,4 +380,54 @@ model LandingLead {
   phone      String?
   createdAt  DateTime  @default(now())
   notifiedAt DateTime?
+}
+
+// --- Tastelists (colecciones de recetas al estilo playlist) ---
+
+// Una Tastelist es de un solo autor (no se comparte edición con el hogar, a diferencia del
+// resto de la app) — igual que una playlist de Spotify tiene un dueño, aunque otros la sigan.
+// shareSlug es el id que va en el link (estable aunque cambie el nombre); visibility decide
+// quién puede abrir ese link: privada = nadie más, link = cualquiera con el link y cuenta en
+// SuperCasa, publica = además aparece en el perfil público del autor (Fase 3).
+model Tastelist {
+  id          String   @id @default(cuid())
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId      String
+  name        String
+  description String?
+  coverEmoji  String   @default("🍽️")
+  coverColor  String   @default("brand") // brand | mint | berry | sun | grape — ver lib/tastelist-colors.ts
+  visibility  String   @default("privada") // privada | link | publica
+  shareSlug   String   @unique @default(cuid())
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  items     TastelistItem[]
+  followers TastelistFollow[]
+}
+
+// El orden de las recetas dentro de una Tastelist (position) — se puede reordenar.
+model TastelistItem {
+  id          String    @id @default(cuid())
+  tastelist   Tastelist @relation(fields: [tastelistId], references: [id], onDelete: Cascade)
+  tastelistId String
+  recipe      Recipe    @relation(fields: [recipeId], references: [id], onDelete: Cascade)
+  recipeId    String
+  position    Int
+  addedAt     DateTime  @default(now())
+
+  @@unique([tastelistId, recipeId])
+}
+
+// "Seguir/guardar" una Tastelist ajena: una referencia viva, no una copia — si el autor la
+// edita después, quien la sigue ve el cambio (igual que seguir una playlist en Spotify).
+model TastelistFollow {
+  id          String    @id @default(cuid())
+  tastelist   Tastelist @relation(fields: [tastelistId], references: [id], onDelete: Cascade)
+  tastelistId String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId      String
+  followedAt  DateTime  @default(now())
+
+  @@unique([tastelistId, userId])
 }

@@ -5,7 +5,7 @@ import { registerAction, loginWithGoogleAction } from "@/lib/actions/auth";
 
 type State = { error: string } | null;
 
-export default function RegisterForm() {
+export default function RegisterForm({ callbackUrl = "/" }: { callbackUrl?: string }) {
   const [state, formAction, isPending] = useActionState<State, FormData>(async (_prev, formData) => {
     return (await registerAction(formData)) ?? null;
   }, null);
@@ -13,6 +13,7 @@ export default function RegisterForm() {
   return (
     <div className="flex flex-col gap-4">
       <form action={formAction} className="flex flex-col gap-3">
+        <input type="hidden" name="callbackUrl" value={callbackUrl} />
         <div>
           <label className="text-xs font-bold text-ink-soft">Tu nombre (opcional)</label>
           <input name="name" placeholder="Cómo te llamamos" className="input mt-1" />
@@ -38,7 +39,7 @@ export default function RegisterForm() {
       </div>
 
       <form action={loginWithGoogleAction}>
-        <input type="hidden" name="callbackUrl" value="/" />
+        <input type="hidden" name="callbackUrl" value={callbackUrl} />
         <button type="submit" className="btn-secondary w-full">
           Continuar con Google
         </button>

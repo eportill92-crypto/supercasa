@@ -3,6 +3,7 @@ export const dynamic = "force-dynamic";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getRecipeRecommendations, deleteRecipe, updateRecipeServings } from "@/lib/actions/recipes";
+import { listMyTastelists, addRecipeToTastelist } from "@/lib/actions/tastelists";
 import AddMissingButton from "@/components/RecipeActions";
 
 const BAND_BY_CATEGORY: Record<string, { bg: string; dark?: boolean }> = {
@@ -28,7 +29,7 @@ function splitSteps(instructions: string): string[] {
 
 export default async function RecipeDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const recipes = await getRecipeRecommendations();
+  const [recipes, { owned: myTastelists }] = await Promise.all([getRecipeRecommendations(), listMyTastelists()]);
   const r = recipes.find((recipe) => recipe.id === id);
   if (!r) notFound();
 
@@ -128,6 +129,27 @@ export default async function RecipeDetailPage({ params }: { params: Promise<{ i
           </div>
         </section>
       </div>
+
+      {myTastelists.length > 0 ? (
+        <form action={addRecipeToTastelist} className="card flex flex-wrap items-center gap-2">
+          <input type="hidden" name="recipeId" value={r.id} />
+          <label className="text-xs font-bold text-ink-soft">Agregar a una Tastelist</label>
+          <select name="tastelistId" className="input flex-1" required>
+            {myTastelists.map((t) => (
+              <option key={t.id} value={t.id}>
+                {t.name}
+              </option>
+            ))}
+          </select>
+          <button type="submit" className="btn-secondary">
+            + Agregar
+          </button>
+        </form>
+      ) : (
+        <Link href="/tastelists" className="text-xs font-bold text-brand-text underline">
+          Crea una Tastelist para guardar recetas como esta
+        </Link>
+      )}
 
       {r.source === "user" && (
         <form action={deleteRecipe}>

@@ -34,7 +34,12 @@ export default async function RecetasPage({
             falten.
           </p>
         </div>
-        <AddRecipeFab categories={categories} variant="button" />
+        <div className="flex shrink-0 items-center gap-2">
+          <Link href="/tastelists" className="btn-secondary">
+            🍽️ Tastelists
+          </Link>
+          <AddRecipeFab categories={categories} variant="button" />
+        </div>
       </div>
 
       <IngredientSearch />

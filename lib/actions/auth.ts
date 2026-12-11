@@ -11,6 +11,7 @@ export async function registerAction(formData: FormData): Promise<AuthActionResu
   const name = String(formData.get("name") ?? "").trim();
   const email = String(formData.get("email") ?? "").trim().toLowerCase();
   const password = String(formData.get("password") ?? "");
+  const callbackUrl = String(formData.get("callbackUrl") ?? "/");
 
   if (!email || !password) {
     return { error: "Correo y contraseña son obligatorios" };
@@ -30,7 +31,7 @@ export async function registerAction(formData: FormData): Promise<AuthActionResu
   });
 
   try {
-    await signIn("credentials", { email, password, redirectTo: "/" });
+    await signIn("credentials", { email, password, redirectTo: callbackUrl || "/" });
   } catch (error) {
     if (error instanceof AuthError) {
       return { error: "Tu cuenta se creó, pero no se pudo iniciar sesión automáticamente. Intenta entrar manualmente." };

@@ -1,11 +1,17 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/auth";
 
-const PUBLIC_PATHS = ["/login", "/registro"];
+const PUBLIC_PATHS = ["/login", "/registro", "/tastelists/"];
 
 // "/" también es pública: a quien no tiene sesión le mostramos una página informativa en vez
 // de mandarlo directo a /login (ver app/page.tsx — ahí decide qué mostrar según la sesión).
 // Comparación exacta (no startsWith) para no volver pública toda la app por accidente.
+//
+// "/tastelists/" (con diagonal, así que "/tastelists" sin más sigue protegida — esa es "Mis
+// Tastelists", personal) también es pública: el detalle de una Tastelist necesita responder
+// sin sesión para que WhatsApp/redes puedan leer su Open Graph al compartirla (ver
+// generateMetadata en app/tastelists/[slug]/page.tsx). La propia página decide ahí adentro si
+// muestra el contenido o solo invita a iniciar sesión — no lo decide el middleware.
 function isPublicPath(pathname: string) {
   return pathname === "/" || PUBLIC_PATHS.some((p) => pathname.startsWith(p));
 }

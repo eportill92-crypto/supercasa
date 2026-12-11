@@ -4,7 +4,12 @@ import Link from "next/link";
 import RegisterForm from "@/components/RegisterForm";
 import { ChispaLogo, Sparkle } from "@/components/ChispaLogo";
 
-export default function RegistroPage() {
+export default async function RegistroPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ callbackUrl?: string }>;
+}) {
+  const { callbackUrl } = await searchParams;
   return (
     <div className="mx-auto grid max-w-5xl gap-0 py-4 lg:grid-cols-2 lg:gap-10 lg:py-10">
       <div className="relative hidden flex-col justify-between overflow-hidden rounded-3xl bg-[#2a1422] p-10 lg:flex">
@@ -32,7 +37,7 @@ export default function RegistroPage() {
           <p className="mt-1 text-sm text-ink-soft">Planea tu semana, guarda tus recetas y pide el súper solo.</p>
         </div>
         <div className="card">
-          <RegisterForm />
+          <RegisterForm callbackUrl={callbackUrl} />
         </div>
         <p className="text-center text-sm text-ink-soft lg:text-left">
           ¿Ya tienes cuenta?{" "}

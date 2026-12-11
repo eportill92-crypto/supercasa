@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { decrypt } from "@/lib/crypto";
 import { registerOrderForUser } from "@/lib/orders-core";
+import { scopeFilter } from "@/lib/household-scope";
 import type { OrderLineItem } from "@/lib/lacomer/automate";
 import { PAYMENT_METHODS, isPaymentMethod } from "@/lib/payment-methods";
 
@@ -52,14 +53,19 @@ export async function runLacomerOrderForUser(
     }
 
     const lacomerStore = await prisma.store.findUnique({ where: { slug: "lacomer" } });
-    const [credential, address, products, user] = await Promise.all([
+    const [credential, address, user] = await Promise.all([
       lacomerStore
         ? prisma.credential.findUnique({ where: { userId_storeId: { userId, storeId: lacomerStore.id } } })
         : null,
       prisma.deliveryAddress.findFirst({ where: { userId, isDefault: true } }),
-      prisma.product.findMany({ where: { userId, id: { in: items.map((i) => i.productId) } } }),
-      prisma.user.findUnique({ where: { id: userId }, select: { preferredPaymentMethod: true } }),
+      prisma.user.findUnique({ where: { id: userId }, select: { preferredPaymentMethod: true, householdId: true } }),
     ]);
+    // El producto puede haberlo dado de alta otro integrante del hogar (userId distinto), pero
+    // sigue siendo del mismo hogar — hay que buscarlo por el alcance compartido, no por userId
+    // a secas, o el robot no lo encuentra y el pedido falla sin razón aparente.
+    const products = await prisma.product.findMany({
+      where: { ...scopeFilter({ userId, householdId: user?.householdId ?? null }), id: { in: items.map((i) => i.productId) } },
+    });
     const rawPaymentMethod = user?.preferredPaymentMethod ?? "efectivo";
     const paymentMethod = isPaymentMethod(rawPaymentMethod) ? rawPaymentMethod : "efectivo";
     const paymentMethodLabel =

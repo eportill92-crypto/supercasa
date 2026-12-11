@@ -61,7 +61,7 @@ function NoHousehold() {
 }
 
 function HasHousehold({ household, currentUserId }: { household: HouseholdInfo; currentUserId: string }) {
-  const [copied, setCopied] = useState(false);
+  const [copied, setCopied] = useState<"code" | "link" | null>(null);
   const [renameState, renameFormAction, renaming] = useActionState<FormState, FormData>(async (_prev, fd) => {
     try {
       await renameHousehold(fd);
@@ -110,17 +110,30 @@ function HasHousehold({ household, currentUserId }: { household: HouseholdInfo; 
           <p className="text-xs font-bold text-ink-soft">Código de invitación</p>
           <p className="font-mono text-sm font-bold">{household.inviteCode}</p>
         </div>
-        <button
-          type="button"
-          className="btn-secondary"
-          onClick={async () => {
-            await navigator.clipboard.writeText(household.inviteCode);
-            setCopied(true);
-            setTimeout(() => setCopied(false), 1500);
-          }}
-        >
-          {copied ? "Copiado" : "Copiar"}
-        </button>
+        <div className="flex shrink-0 gap-2">
+          <button
+            type="button"
+            className="btn-secondary"
+            onClick={async () => {
+              await navigator.clipboard.writeText(household.inviteCode);
+              setCopied("code");
+              setTimeout(() => setCopied(null), 1500);
+            }}
+          >
+            {copied === "code" ? "Copiado" : "Copiar código"}
+          </button>
+          <button
+            type="button"
+            className="btn-secondary"
+            onClick={async () => {
+              await navigator.clipboard.writeText(`${window.location.origin}/unirse?code=${household.inviteCode}`);
+              setCopied("link");
+              setTimeout(() => setCopied(null), 1500);
+            }}
+          >
+            {copied === "link" ? "Copiado" : "Copiar link"}
+          </button>
+        </div>
       </div>
 
       <div className="flex flex-col gap-2">

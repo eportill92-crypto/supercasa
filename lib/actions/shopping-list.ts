@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
-import { requireScope, scopeFilter, scopeCreateData } from "@/lib/household-scope";
+import { requireScope, scopeFilter, scopeCreateData, isHouseholdOrderAdmin } from "@/lib/household-scope";
 import { computeShoppingListForScope, type ShoppingListRow } from "@/lib/shopping-list-core";
 
 export type { ShoppingListRow };
@@ -55,6 +55,8 @@ export type ShoppingListRowWithCategory = ShoppingListRow & {
   brand: string | null;
   categoryName: string;
   categoryEmoji: string;
+  addedByName: string | null;
+  addedByEmail: string | null;
 };
 
 // La lista calculada, con la categoría de cada producto pegada y ordenada por categoría —
@@ -68,13 +70,24 @@ export async function computeShoppingListWithCategory(): Promise<ShoppingListRow
 
   const byProductId = new Map(products.map((p) => [p.id, p]));
 
+  // Solo lo agregado a mano tiene un único autor claro (plan semanal/repetir pedido anterior
+  // pueden venir de varias comidas o de un pedido pasado, sin una sola persona a quién atribuir).
+  const authorIds = [...new Set(rows.map((r) => r.addedByUserId).filter((id): id is string => !!id))];
+  const authors = authorIds.length
+    ? await prisma.user.findMany({ where: { id: { in: authorIds } }, select: { id: true, name: true, email: true } })
+    : [];
+  const authorById = new Map(authors.map((a) => [a.id, a]));
+
   const withCategory = rows.map((row) => {
     const product = byProductId.get(row.productId);
+    const author = row.addedByUserId ? authorById.get(row.addedByUserId) : undefined;
     return {
       ...row,
       brand: product?.brand ?? null,
       categoryName: product?.productCategory?.name ?? "Sin categoría",
       categoryEmoji: product?.productCategory?.emoji ?? "🏷️",
+      addedByName: author?.name ?? null,
+      addedByEmail: author?.email ?? null,
     };
   });
 
@@ -101,13 +114,23 @@ export async function addExistingProductToList(formData: FormData) {
   revalidatePath("/");
 }
 
+// Cada producto agregado a mano es su propia fila, con su propio autor — si dos integrantes
+// de la familia agregan "Leche" por su cuenta, aquí quedan dos filas en vez de sumarse solas
+// (a lo mejor fue a propósito, cada quien quería la suya). isDuplicate avisa de esto en la
+// pantalla para que el admin decida: dejarlas, quitar una a mano, o combinarlas (ver
+// mergeDuplicateShoppingItems).
 export async function listManualShoppingItems() {
   const scope = await requireScope();
-  return prisma.shoppingListItem.findMany({
+  const items = await prisma.shoppingListItem.findMany({
     where: { ...scopeFilter(scope), fulfilled: false },
     include: { product: true, user: { select: { name: true, email: true } } },
     orderBy: { addedAt: "asc" },
   });
+
+  const countByProduct = new Map<string, number>();
+  for (const item of items) countByProduct.set(item.productId, (countByProduct.get(item.productId) ?? 0) + 1);
+
+  return items.map((item) => ({ ...item, isDuplicate: (countByProduct.get(item.productId) ?? 0) > 1 }));
 }
 
 export async function removeManualShoppingItem(formData: FormData) {
@@ -117,4 +140,59 @@ export async function removeManualShoppingItem(formData: FormData) {
   // lista compartida de verdad, no solo "lo mío visible para los demás".
   await prisma.shoppingListItem.deleteMany({ where: { id, ...scopeFilter(scope) } });
   revalidatePath("/lista-compra");
+}
+
+// Combina en una sola fila todo lo que se agregó por separado del mismo producto (suma las
+// cantidades). Sin cuenta familiar, cualquiera combina lo suyo; con cuenta familiar, solo el
+// admin — para que la decisión de "sí era sin querer, júntalos" no la tome cualquiera.
+export async function mergeDuplicateShoppingItems(productId: string) {
+  const scope = await requireScope();
+  if (!(await isHouseholdOrderAdmin(scope))) {
+    throw new Error("Solo quien creó la cuenta familiar puede combinar productos duplicados");
+  }
+
+  const items = await prisma.shoppingListItem.findMany({
+    where: { ...scopeFilter(scope), productId, fulfilled: false },
+    orderBy: { addedAt: "asc" },
+  });
+  if (items.length < 2) return;
+
+  const [first, ...rest] = items;
+  const totalQty = items.reduce((sum, i) => sum + i.quantity, 0);
+
+  await prisma.$transaction([
+    prisma.shoppingListItem.update({ where: { id: first.id }, data: { quantity: totalQty } }),
+    prisma.shoppingListItem.deleteMany({ where: { id: { in: rest.map((i) => i.id) } } }),
+  ]);
+
+  revalidatePath("/lista-compra");
+}
+
+export type ShoppingListMemberSummary = {
+  members: { userId: string; name: string | null; email: string; manualCount: number }[];
+  automaticCount: number;
+};
+
+// "Resumen por integrante": cuántos productos agregó cada quien a mano, más un conteo de lo
+// que se agregó solo (plan semanal / repetir pedido anterior, que no tienen un único autor
+// claro). Sin precio todavía — La Comer lo confirma hasta que se hace el pedido de verdad.
+export async function getShoppingListMemberSummary(): Promise<ShoppingListMemberSummary> {
+  const scope = await requireScope();
+  const [manualItems, rows] = await Promise.all([
+    prisma.shoppingListItem.findMany({
+      where: { ...scopeFilter(scope), fulfilled: false },
+      include: { user: { select: { id: true, name: true, email: true } } },
+    }),
+    computeShoppingListForScope(scope),
+  ]);
+
+  const byUser = new Map<string, { userId: string; name: string | null; email: string; manualCount: number }>();
+  for (const item of manualItems) {
+    const existing = byUser.get(item.userId);
+    if (existing) existing.manualCount += 1;
+    else byUser.set(item.userId, { userId: item.userId, name: item.user.name, email: item.user.email, manualCount: 1 });
+  }
+
+  const automaticCount = rows.filter((r) => r.reason !== "agregado_manual").length;
+  return { members: Array.from(byUser.values()), automaticCount };
 }

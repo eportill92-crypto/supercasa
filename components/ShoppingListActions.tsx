@@ -3,9 +3,20 @@
 import { useState, useTransition } from "react";
 import { runLacomerOrder } from "@/lib/actions/automation";
 import { registerOrder } from "@/lib/actions/orders";
-import type { ShoppingListRowWithCategory } from "@/lib/actions/shopping-list";
+import type { ShoppingListRowWithCategory, ShoppingListMemberSummary } from "@/lib/actions/shopping-list";
+import Avatar from "./Avatar";
 
-export default function ShoppingListActions({ rows }: { rows: ShoppingListRowWithCategory[] }) {
+export default function ShoppingListActions({
+  rows,
+  hasHousehold = false,
+  isOrderAdmin = true,
+  memberSummary,
+}: {
+  rows: ShoppingListRowWithCategory[];
+  hasHousehold?: boolean;
+  isOrderAdmin?: boolean;
+  memberSummary?: ShoppingListMemberSummary;
+}) {
   const [quantities, setQuantities] = useState<Record<string, number>>(
     Object.fromEntries(rows.map((r) => [r.productId, r.suggestedQty]))
   );
@@ -14,6 +25,7 @@ export default function ShoppingListActions({ rows }: { rows: ShoppingListRowWit
   );
   const [isPending, startTransition] = useTransition();
   const [result, setResult] = useState<string | null>(null);
+  const [showSummary, setShowSummary] = useState(false);
 
   const selectedItems = rows
     .filter((r) => selected[r.productId])
@@ -75,13 +87,18 @@ export default function ShoppingListActions({ rows }: { rows: ShoppingListRowWit
                     {row.name}
                     {row.brand && <span className="ml-1.5 font-normal text-ink-soft">· {row.brand}</span>}
                   </div>
-                  <div className="text-xs">
+                  <div className="flex items-center gap-1.5 text-xs">
                     {row.reason === "plan_semana" ? (
                       <span className="badge-brand">De tu semana</span>
                     ) : row.reason === "pedido_anterior" ? (
                       <span className="badge-mint">De tu pedido anterior</span>
                     ) : (
-                      <span className="badge-grape">Agregado a mano</span>
+                      <>
+                        <span className="badge-grape">Agregado a mano</span>
+                        {hasHousehold && row.addedByEmail && (
+                          <Avatar name={row.addedByName} email={row.addedByEmail} size="xs" />
+                        )}
+                      </>
                     )}
                   </div>
                 </div>
@@ -119,14 +136,20 @@ export default function ShoppingListActions({ rows }: { rows: ShoppingListRowWit
           {selectedItems.length} producto{selectedItems.length === 1 ? "" : "s"}
         </div>
         <p className="text-xs text-ink-soft">El precio final lo confirma La Comer al pedir.</p>
-        <button
-          type="button"
-          disabled={isPending || selectedItems.length === 0}
-          onClick={orderAutomatically}
-          className="btn-primary mt-1 w-full"
-        >
-          {isPending ? "Pidiendo..." : "🛒 Pedir en La Comer"}
-        </button>
+        {hasHousehold && !isOrderAdmin ? (
+          <p className="rounded-2xl bg-black/[0.03] p-3 text-xs font-semibold text-ink-soft">
+            Solo quien creó tu cuenta familiar puede confirmar el pedido en La Comer.
+          </p>
+        ) : (
+          <button
+            type="button"
+            disabled={isPending || selectedItems.length === 0}
+            onClick={orderAutomatically}
+            className="btn-primary mt-1 w-full"
+          >
+            {isPending ? "Pidiendo..." : "🛒 Pedir en La Comer"}
+          </button>
+        )}
         <button
           type="button"
           disabled={isPending || selectedItems.length === 0}
@@ -140,6 +163,38 @@ export default function ShoppingListActions({ rows }: { rows: ShoppingListRowWit
           recibir.
         </p>
         {result && <div className="rounded-2xl bg-brand-light/50 p-3 text-sm text-brand-text">{result}</div>}
+
+        {hasHousehold && memberSummary && (
+          <div className="border-t border-black/5 pt-3">
+            <button
+              type="button"
+              onClick={() => setShowSummary((v) => !v)}
+              className="text-xs font-bold text-brand-text underline"
+            >
+              {showSummary ? "Ocultar" : "Ver"} resumen por integrante
+            </button>
+            {showSummary && (
+              <div className="mt-2 flex flex-col gap-1.5">
+                {memberSummary.members.map((m) => (
+                  <div key={m.userId} className="flex items-center gap-2 text-xs">
+                    <Avatar name={m.name} email={m.email} size="xs" />
+                    <span className="flex-1">{m.name ?? m.email}</span>
+                    <span className="font-bold text-ink-soft">{m.manualCount}</span>
+                  </div>
+                ))}
+                {memberSummary.automaticCount > 0 && (
+                  <div className="flex items-center gap-2 text-xs text-ink-soft">
+                    <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-black/10 text-[10px]">
+                      🔄
+                    </span>
+                    <span className="flex-1">Automático (semana / pedido anterior)</span>
+                    <span className="font-bold">{memberSummary.automaticCount}</span>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        )}
       </div>
     </div>
   );

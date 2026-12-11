@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { requireUserId } from "@/lib/session";
+import { requireScope, isHouseholdOrderAdmin } from "@/lib/household-scope";
 import { runLacomerOrderForUser, type RunAutomationInput, type RunAutomationResult } from "@/lib/automation-core";
 import { dispatchLacomerOrderWorkflow } from "@/lib/github-dispatch";
 
@@ -21,7 +22,18 @@ export type { RunAutomationInput, RunAutomationResult } from "@/lib/automation-c
 // así que lanzar excepciones aquí dejaría al usuario viendo un error genérico en vez del mensaje
 // explicativo.
 export async function runLacomerOrder(input: RunAutomationInput): Promise<RunAutomationResult> {
-  const userId = await requireUserId();
+  const scope = await requireScope();
+  const userId = scope.userId;
+
+  // Con cuenta familiar, solo el admin (quien la creó) puede confirmar el pedido — así se pide
+  // una sola vez, con sus credenciales de La Comer, y no una vez por cada integrante.
+  if (!(await isHouseholdOrderAdmin(scope))) {
+    return {
+      logId: "",
+      success: false,
+      message: "Solo quien creó tu cuenta familiar puede confirmar el pedido en La Comer.",
+    };
+  }
 
   if (process.env.VERCEL && process.env.LACOMER_DRY_RUN !== "true") {
     const dispatch = await dispatchLacomerOrderWorkflow(userId);

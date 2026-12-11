@@ -94,6 +94,12 @@ export default async function AjustesPage() {
               El botón &quot;Pedir en La Comer&quot; de tu lista siempre es manual. Si activas
               esto, revisamos tu lista cada día y pedimos lo que falte.
             </p>
+            {household && household.createdBy !== userId && (
+              <p className="mt-2 rounded-2xl bg-black/[0.03] p-3 text-xs font-semibold text-ink-soft">
+                Tu cuenta es familiar — el pedido automático lo controla quien creó la cuenta
+                familiar, no este interruptor.
+              </p>
+            )}
             <form action={setAutoOrderEnabled} className="mt-4 flex flex-col gap-3">
               <label className="flex items-start gap-3 rounded-2xl bg-black/[0.03] px-4 py-3 text-sm font-bold">
                 <input

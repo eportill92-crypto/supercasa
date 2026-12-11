@@ -5,25 +5,47 @@ import {
   addManualShoppingItem,
   removeManualShoppingItem,
   listManualShoppingItems,
+  getShoppingListMemberSummary,
 } from "@/lib/actions/shopping-list";
 import { listProductCategories, createProductCategoryAction } from "@/lib/actions/categories";
 import { getRecurrenceReminders } from "@/lib/actions/recurrence";
 import { getHousehold } from "@/lib/actions/household";
+import { requireUserId } from "@/lib/session";
 import ShoppingListActions from "@/components/ShoppingListActions";
 import RecurrenceReminders from "@/components/RecurrenceReminders";
+import Avatar, { AvatarStack } from "@/components/Avatar";
+import MergeDuplicateButton from "@/components/MergeDuplicateButton";
 
 const QUICK_ADD_CATEGORIES = ["Higiene personal", "Limpieza del hogar", "Mascotas"];
 
 export default async function ListaCompraPage() {
-  const [rows, manualItems, categories, recurrenceReminders, household] = await Promise.all([
+  const [rows, manualItems, categories, recurrenceReminders, household, userId, memberSummary] = await Promise.all([
     computeShoppingListWithCategory(),
     listManualShoppingItems(),
     listProductCategories(),
     getRecurrenceReminders(),
     getHousehold(),
+    requireUserId(),
+    getShoppingListMemberSummary(),
   ]);
 
+  const isOrderAdmin = !household || household.createdBy === userId;
+
   const quickCategories = categories.filter((c) => QUICK_ADD_CATEGORIES.includes(c.name));
+
+  // Agrupa lo agregado a mano por producto, para avisar una sola vez por grupo cuando 2+
+  // personas agregaron lo mismo por separado (ver lib/actions/shopping-list.ts, isDuplicate).
+  const manualGroups: { productId: string; items: typeof manualItems }[] = [];
+  const groupIndexByProduct = new Map<string, number>();
+  for (const item of manualItems) {
+    const existingIndex = groupIndexByProduct.get(item.productId);
+    if (existingIndex !== undefined) {
+      manualGroups[existingIndex].items.push(item);
+    } else {
+      groupIndexByProduct.set(item.productId, manualGroups.length);
+      manualGroups.push({ productId: item.productId, items: [item] });
+    }
+  }
 
   return (
     <div className="flex flex-col gap-8">
@@ -44,7 +66,12 @@ export default async function ListaCompraPage() {
             automáticamente. ✨
           </p>
         ) : (
-          <ShoppingListActions rows={rows} />
+          <ShoppingListActions
+            rows={rows}
+            hasHousehold={!!household}
+            isOrderAdmin={isOrderAdmin}
+            memberSummary={memberSummary}
+          />
         )}
       </section>
 
@@ -99,27 +126,43 @@ export default async function ListaCompraPage() {
           </div>
         </form>
 
-        {manualItems.length > 0 && (
-          <ul className="mt-4 flex flex-col gap-1 divide-y divide-black/5">
-            {manualItems.map((item) => (
-              <li key={item.id} className="flex items-center justify-between py-2 text-sm">
-                <span>
-                  {item.product.name} × {item.quantity} {item.product.unit}
-                  {household && (
-                    <span className="ml-2 text-xs font-normal text-ink-soft">
-                      — agregó {item.user.name ?? item.user.email.split("@")[0]}
-                    </span>
+        {manualGroups.length > 0 && (
+          <div className="mt-4 flex flex-col gap-1 divide-y divide-black/5">
+            {manualGroups.map((group) => {
+              const isDuplicate = group.items.length > 1;
+              return (
+                <div key={group.productId}>
+                  {isDuplicate && (
+                    <div className="flex flex-wrap items-center gap-2 bg-berry-light/40 px-2 py-1.5 text-xs">
+                      <AvatarStack
+                        people={[...new Map(group.items.map((i) => [i.userId, i.user])).values()]}
+                        size="xs"
+                      />
+                      <span className="flex-1">
+                        ⚠️ <strong>{group.items[0].product.name}</strong> está repetido ({group.items.length}{" "}
+                        veces) — a lo mejor fue a propósito.
+                      </span>
+                      {isOrderAdmin && <MergeDuplicateButton productId={group.productId} />}
+                    </div>
                   )}
-                </span>
-                <form action={removeManualShoppingItem}>
-                  <input type="hidden" name="id" value={item.id} />
-                  <button type="submit" className="text-xs font-semibold text-ink-soft hover:text-berry-text">
-                    Quitar
-                  </button>
-                </form>
-              </li>
-            ))}
-          </ul>
+                  {group.items.map((item) => (
+                    <div key={item.id} className="flex items-center justify-between py-2 text-sm">
+                      <span className="flex items-center gap-2">
+                        {item.product.name} × {item.quantity} {item.product.unit}
+                        {household && <Avatar name={item.user.name} email={item.user.email} size="xs" />}
+                      </span>
+                      <form action={removeManualShoppingItem}>
+                        <input type="hidden" name="id" value={item.id} />
+                        <button type="submit" className="text-xs font-semibold text-ink-soft hover:text-berry-text">
+                          Quitar
+                        </button>
+                      </form>
+                    </div>
+                  ))}
+                </div>
+              );
+            })}
+          </div>
         )}
       </section>
 

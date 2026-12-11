@@ -123,10 +123,13 @@ async function computeShoppingList(
 }
 
 // Para el robot de GitHub Actions (corre fuera de una sesión HTTP, con el userId explícito de
-// la cuenta que tiene la automatización activa) — siempre por cuenta individual, nunca por
-// hogar, porque las credenciales de La Comer y el pedido en sí son de esa cuenta puntual.
+// la cuenta que tiene la automatización activa). Si esa cuenta es el admin de una familia, usa
+// la lista de todo el hogar (igual que vería en la app) — nunca la de un miembro que no sea el
+// admin, porque las credenciales de La Comer que se usan para pedir son las del admin.
 export async function computeShoppingListForUser(userId: string): Promise<ShoppingListRow[]> {
-  return computeShoppingList({ userId }, { userId, householdId: null });
+  const user = await prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { householdId: true } });
+  const scope: Scope = { userId, householdId: user.householdId };
+  return computeShoppingList(scopeFilter(scope), scope);
 }
 
 // Para la app (Server Actions): usa el alcance ya resuelto del usuario en sesión — su hogar si

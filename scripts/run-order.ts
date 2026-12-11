@@ -8,9 +8,13 @@
  *
  * Modo de uso:
  *   - Con TARGET_USER_ID definido: corre solo para ese usuario (dispara desde el botón "Pedir
- *     en La Comer" de la app, vía workflow_dispatch con el userId de quien lo pidió).
- *   - Sin TARGET_USER_ID: corre para todos los usuarios con autoOrderEnabled=true (la corrida
- *     programada / cron).
+ *     en La Comer" de la app, vía workflow_dispatch con el userId de quien lo pidió — siempre
+ *     el admin de su hogar si tiene cuenta familiar, nunca un miembro cualquiera).
+ *   - Sin TARGET_USER_ID: corre la corrida programada / cron. Para cuentas independientes, una
+ *     vez por cada usuario con autoOrderEnabled=true. Para cuentas familiares, el interruptor
+ *     de quien NO es el admin del hogar no cuenta — solo importa el del admin, y se corre una
+ *     sola vez por hogar (si corriera una vez por integrante, pediría la misma lista
+ *     compartida varias veces).
  *
  *   npm run lacomer:order
  *   TARGET_USER_ID=usr_xxx npm run lacomer:order
@@ -51,7 +55,15 @@ async function main() {
     }
     ok = await runForUser(user.id, user.email);
   } else {
-    const users = await prisma.user.findMany({ where: { autoOrderEnabled: true } });
+    const soloUsers = await prisma.user.findMany({
+      where: { autoOrderEnabled: true, householdId: null },
+    });
+    const households = await prisma.household.findMany({ select: { createdBy: true } });
+    const householdAdmins = await prisma.user.findMany({
+      where: { id: { in: households.map((h) => h.createdBy) }, autoOrderEnabled: true },
+    });
+    const users = [...soloUsers, ...householdAdmins];
+
     if (users.length === 0) {
       console.log("Nadie tiene activado el pedido automático programado. Nada que hacer.");
       return;

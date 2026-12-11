@@ -24,3 +24,15 @@ export function scopeFilter({ userId, householdId }: Scope): { householdId: stri
 export function scopeCreateData({ userId, householdId }: Scope): { userId: string; householdId: string | null } {
   return { userId, householdId };
 }
+
+// ¿Puede este usuario confirmar el pedido / combinar duplicados / administrar el hogar? Sin
+// cuenta familiar, siempre sí (es lo suyo). Con cuenta familiar, solo quien la creó — el
+// "admin" de la familia (ver prisma/schema.prisma, Household.createdBy).
+export async function isHouseholdOrderAdmin(scope: Scope): Promise<boolean> {
+  if (!scope.householdId) return true;
+  const household = await prisma.household.findUniqueOrThrow({
+    where: { id: scope.householdId },
+    select: { createdBy: true },
+  });
+  return household.createdBy === scope.userId;
+}

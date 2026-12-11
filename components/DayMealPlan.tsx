@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { addMeal, updateMealEntry, removeMeal, prepareMeal } from "@/lib/actions/meal-plan";
 import type { MealType } from "@/lib/date-utils";
 import RecipePicker, { type PickerRecipe, type PickerCategory } from "./RecipePicker";
+import Avatar from "./Avatar";
 
 type Entry = {
   id: string;
@@ -116,11 +117,7 @@ export default function DayMealPlan({
                   <div key={entry.id} className="flex flex-wrap items-center gap-2">
                     <span className="break-words text-sm font-bold">{entry.recipe.name}</span>
                     <span className="text-xs text-ink-soft">{entry.servings} 👤</span>
-                    {showAttribution && (
-                      <span className="text-xs text-ink-soft">
-                        — agregó {entry.user.name ?? entry.user.email.split("@")[0]}
-                      </span>
-                    )}
+                    {showAttribution && <Avatar name={entry.user.name} email={entry.user.email} size="xs" />}
                     {entry.prepared ? (
                       <span className="badge-mint">✔ Preparada</span>
                     ) : (

@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { addMeal, updateMealEntry, removeMeal, prepareMeal } from "@/lib/actions/meal-plan";
 import type { MealType } from "@/lib/date-utils";
 import RecipePicker, { type PickerRecipe, type PickerCategory } from "./RecipePicker";
+import Avatar from "./Avatar";
 
 type Entry = {
   id: string;
@@ -143,9 +144,7 @@ export default function MealPlanGrid({
                               <span className="break-words text-xs font-bold text-ink">{entry.recipe.name}</span>
                               <span className="text-xs text-ink-soft">{entry.servings} porciones</span>
                               {showAttribution && (
-                                <span className="text-xs text-ink-soft">
-                                  agregó {entry.user.name ?? entry.user.email.split("@")[0]}
-                                </span>
+                                <Avatar name={entry.user.name} email={entry.user.email} size="xs" />
                               )}
                               {entry.prepared ? (
                                 <span className="badge-mint w-fit">✔ Preparada</span>

@@ -19,20 +19,26 @@ datasource db {
 // --- Cuentas (Auth.js) ---
 
 model User {
-  id            String    @id @default(cuid())
-  name          String?
-  email         String    @unique
-  emailVerified DateTime?
-  image         String?
-  passwordHash  String? // null si el usuario solo inició sesión con Google
-  createdAt     DateTime  @default(now())
-  autoOrderEnabled Boolean @default(false) // opt-in: si está activo, el robot programado (cron) lo incluye
-  preferredPaymentMethod String @default("efectivo") // efectivo | visa_mastercard | amex — para que el repartidor traiga la máquina correcta en pago contra entrega
+  id                     String    @id @default(cuid())
+  name                   String?
+  email                  String    @unique
+  emailVerified          DateTime?
+  image                  String?
+  passwordHash           String? // null si el usuario solo inició sesión con Google
+  createdAt              DateTime  @default(now())
+  autoOrderEnabled       Boolean   @default(false) // opt-in: si está activo, el robot programado (cron) lo incluye
+  preferredPaymentMethod String    @default("efectivo") // efectivo | visa_mastercard | amex — para que el repartidor traiga la máquina correcta en pago contra entrega
   // Onboarding: null = todavía no lo ha corrido (cuentas nuevas) — ver app/bienvenida. Las
   // cuentas que ya existían antes de este campo se backfillean a "ya hecho" en la migración,
   // para no mandarlas a un onboarding sorpresa que no pidieron.
-  onboardingCompletedAt DateTime?
-  householdSize         Int? // "¿para cuántas personas compras?" — default de porciones al crear recetas
+  onboardingCompletedAt  DateTime?
+  householdSize          Int? // "¿para cuántas personas compras?" — default de porciones al crear recetas
+
+  // Cuenta familiar (opcional): null = cuenta independiente, exactamente como antes de esto.
+  // Con valor, el usuario comparte lista de compra, plan semanal, recetas propias y catálogo
+  // de productos con el resto del hogar — ver lib/household-scope.ts.
+  householdId String?
+  household   Household? @relation(fields: [householdId], references: [id])
 
   accounts Account[]
   sessions Session[]
@@ -49,6 +55,26 @@ model User {
   automationLogs    AutomationLog[]
   productCategories ProductCategory[]
   recipeCategories  RecipeCategory[]
+}
+
+// Cuenta familiar: un hogar que comparte lista de compra, plan semanal, recetas propias y
+// catálogo de productos entre sus miembros. inviteCode es lo que se comparte para unirse
+// (por link o escribiéndolo a mano). createdBy es solo informativo ("quién la creó"); no hay
+// roles/permisos todavía — cualquier miembro puede agregar, editar y quitar lo que sea.
+model Household {
+  id         String   @id @default(cuid())
+  name       String   @default("Mi hogar")
+  inviteCode String   @unique @default(cuid())
+  createdBy  String
+  createdAt  DateTime @default(now())
+
+  members           User[]
+  products          Product[]
+  productCategories ProductCategory[]
+  recipes           Recipe[]
+  recipeCategories  RecipeCategory[]
+  shoppingListItems ShoppingListItem[]
+  mealPlanEntries   MealPlanEntry[]
 }
 
 model Account {
@@ -89,48 +115,56 @@ model VerificationToken {
 // --- Despensa y pedidos ---
 
 model Product {
-  id         String   @id @default(cuid())
-  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  userId     String
-  name       String
-  unit       String   @default("pza") // pza, kg, L, paquete, etc.
-  category   String? // legado: texto libre de antes de productCategory — se conserva por compatibilidad, ya no se llena en altas nuevas
-  brand      String? // marca elegida (texto libre por ahora; catálogo formal de La Comer pendiente)
+  id                String           @id @default(cuid())
+  user              User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId            String // quién lo dio de alta (atribución) — el alcance real es householdId cuando existe
+  household         Household?       @relation(fields: [householdId], references: [id])
+  householdId       String?
+  name              String
+  unit              String           @default("pza") // pza, kg, L, paquete, etc.
+  category          String? // legado: texto libre de antes de productCategory — se conserva por compatibilidad, ya no se llena en altas nuevas
+  brand             String? // marca elegida (texto libre por ahora; catálogo formal de La Comer pendiente)
   productCategoryId String?
   productCategory   ProductCategory? @relation(fields: [productCategoryId], references: [id])
-  lacomerUrl String? // URL del producto en lacomer.com.mx, para automatizar el carrito
-  lacomerSku String?
+  lacomerUrl        String? // URL del producto en lacomer.com.mx, para automatizar el carrito
+  lacomerSku        String?
   // Súper donde se compra este producto (multi-súper) — null = sin asignar todavía. Se puede
   // sugerir solo (ver suggestStoreForProduct) según en qué tienda se compró antes este mismo
   // producto, pero nunca se asigna sin que el usuario lo confirme.
-  storeId    String?
-  store      Store?   @relation(fields: [storeId], references: [id])
-  createdAt  DateTime @default(now())
+  storeId           String?
+  store             Store?           @relation(fields: [storeId], references: [id])
+  createdAt         DateTime         @default(now())
 
-  pantryItem        PantryItem?
-  orderItems        OrderItem[]
-  usageEvents       UsageEvent[]
-  shoppingListItem  ShoppingListItem[]
+  pantryItem       PantryItem?
+  orderItems       OrderItem[]
+  usageEvents      UsageEvent[]
+  shoppingListItem ShoppingListItem[]
 
   @@unique([userId, name])
+  @@unique([householdId, name])
 }
 
 // Categoría de producto (agrupa "Pedir el súper" y "Mi despensa"). userId nulo = categoría default
 // del sistema, visible para todos; con valor = categoría propia creada por ese usuario.
 model ProductCategory {
-  id        String   @id @default(cuid())
-  user      User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
-  userId    String?
-  name      String
-  emoji     String   @default("🛒")
-  sortOrder Int      @default(0)
-  createdAt DateTime @default(now())
+  id          String     @id @default(cuid())
+  user        User?      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId      String?
+  household   Household? @relation(fields: [householdId], references: [id])
+  householdId String?
+  name        String
+  emoji       String     @default("🛒")
+  sortOrder   Int        @default(0)
+  createdAt   DateTime   @default(now())
 
   products Product[]
 
   @@unique([userId, name])
+  @@unique([householdId, name])
 }
 
+// (nota: PantryItem ya no tiene pantalla propia — "despensa" se quitó por difícil de mantener
+// al día — pero sigue viviendo detrás de cámaras para que el recetario sepa qué ya hay.)
 model PantryItem {
   id           String   @id @default(cuid())
   user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -185,14 +219,16 @@ model UsageEvent {
 
 // Faltantes agregados manualmente (además de lo que el sistema detecta por stock bajo).
 model ShoppingListItem {
-  id        String   @id @default(cuid())
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  userId    String
-  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
-  productId String
-  quantity  Float
-  addedAt   DateTime @default(now())
-  fulfilled Boolean  @default(false)
+  id          String     @id @default(cuid())
+  user        User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId      String // quién lo agregó — se muestra en la lista cuando es una cuenta familiar
+  household   Household? @relation(fields: [householdId], references: [id])
+  householdId String?
+  product     Product    @relation(fields: [productId], references: [id], onDelete: Cascade)
+  productId   String
+  quantity    Float
+  addedAt     DateTime   @default(now())
+  fulfilled   Boolean    @default(false)
 }
 
 // Catálogo de súpers (multi-súper): La Comer es el único con automatización real de pedido
@@ -265,16 +301,18 @@ model AutomationLog {
 // userId con valor = receta propia de ese usuario, visible solo para él. Las propias y las
 // que ya cocinó se priorizan sobre las del recetario base al recomendar qué cocinar.
 model Recipe {
-  id           String   @id @default(cuid())
-  user         User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
-  userId       String?
-  name         String
-  source       String   @default("user") // seed | user
-  mealType     String? // desayuno | comida | cena | snack (sugerido, no obligatorio; usado por el menú semanal)
-  servings     Int      @default(4) // porciones que rinden las cantidades de RecipeIngredient
-  instructions String?
-  timesUsed    Int      @default(0) // veces marcada como "preparada" (todos los usuarios)
-  createdAt    DateTime @default(now())
+  id               String          @id @default(cuid())
+  user             User?           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId           String? // quién la creó — null = receta base del recetario, de todos
+  household        Household?      @relation(fields: [householdId], references: [id])
+  householdId      String? // si tiene hogar, el resto de la familia también la ve
+  name             String
+  source           String          @default("user") // seed | user
+  mealType         String? // desayuno | comida | cena | snack (sugerido, no obligatorio; usado por el menú semanal)
+  servings         Int             @default(4) // porciones que rinden las cantidades de RecipeIngredient
+  instructions     String?
+  timesUsed        Int             @default(0) // veces marcada como "preparada" (todos los usuarios)
+  createdAt        DateTime        @default(now())
   recipeCategoryId String?
   recipeCategory   RecipeCategory? @relation(fields: [recipeCategoryId], references: [id])
 
@@ -285,17 +323,20 @@ model Recipe {
 // Categoría de receta para el Recetario (Desayunos, Comidas, Cenas, o dietas como "Antiinflamatorio").
 // userId nulo = categoría default del sistema; con valor = categoría propia (ej. "Cenas light").
 model RecipeCategory {
-  id        String   @id @default(cuid())
-  user      User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
-  userId    String?
-  name      String
-  emoji     String   @default("🍽️")
-  sortOrder Int      @default(0)
-  createdAt DateTime @default(now())
+  id          String     @id @default(cuid())
+  user        User?      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId      String?
+  household   Household? @relation(fields: [householdId], references: [id])
+  householdId String?
+  name        String
+  emoji       String     @default("🍽️")
+  sortOrder   Int        @default(0)
+  createdAt   DateTime   @default(now())
 
   recipes Recipe[]
 
   @@unique([userId, name])
+  @@unique([householdId, name])
 }
 
 // Los ingredientes se guardan por nombre (no por Product) porque una receta del recetario
@@ -312,16 +353,18 @@ model RecipeIngredient {
 
 // Una comida planeada en el menú semanal (desayuno/comida/cena/snack de un día concreto).
 model MealPlanEntry {
-  id         String    @id @default(cuid())
-  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  userId     String
-  date       DateTime // solo importa el día (00:00 de esa fecha)
-  mealType   String // desayuno | comida | cena | snack
-  recipe     Recipe    @relation(fields: [recipeId], references: [id])
-  recipeId   String
-  servings   Int       @default(4) // porciones reales para esta comida (escala los ingredientes)
-  prepared   Boolean   @default(false)
-  preparedAt DateTime?
+  id          String     @id @default(cuid())
+  user        User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId      String // quién la agregó al plan
+  household   Household? @relation(fields: [householdId], references: [id])
+  householdId String?
+  date        DateTime // solo importa el día (00:00 de esa fecha)
+  mealType    String // desayuno | comida | cena | snack
+  recipe      Recipe     @relation(fields: [recipeId], references: [id])
+  recipeId    String
+  servings    Int        @default(4) // porciones reales para esta comida (escala los ingredientes)
+  prepared    Boolean    @default(false)
+  preparedAt  DateTime?
 }
 
 // Alguien que dejó sus datos en el formulario de contacto de la página informativa (sin

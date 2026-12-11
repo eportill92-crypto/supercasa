@@ -8,17 +8,19 @@ import {
 } from "@/lib/actions/shopping-list";
 import { listProductCategories, createProductCategoryAction } from "@/lib/actions/categories";
 import { getRecurrenceReminders } from "@/lib/actions/recurrence";
+import { getHousehold } from "@/lib/actions/household";
 import ShoppingListActions from "@/components/ShoppingListActions";
 import RecurrenceReminders from "@/components/RecurrenceReminders";
 
 const QUICK_ADD_CATEGORIES = ["Higiene personal", "Limpieza del hogar", "Mascotas"];
 
 export default async function ListaCompraPage() {
-  const [rows, manualItems, categories, recurrenceReminders] = await Promise.all([
+  const [rows, manualItems, categories, recurrenceReminders, household] = await Promise.all([
     computeShoppingListWithCategory(),
     listManualShoppingItems(),
     listProductCategories(),
     getRecurrenceReminders(),
+    getHousehold(),
   ]);
 
   const quickCategories = categories.filter((c) => QUICK_ADD_CATEGORIES.includes(c.name));
@@ -103,6 +105,11 @@ export default async function ListaCompraPage() {
               <li key={item.id} className="flex items-center justify-between py-2 text-sm">
                 <span>
                   {item.product.name} × {item.quantity} {item.product.unit}
+                  {household && (
+                    <span className="ml-2 text-xs font-normal text-ink-soft">
+                      — agregó {item.user.name ?? item.user.email.split("@")[0]}
+                    </span>
+                  )}
                 </span>
                 <form action={removeManualShoppingItem}>
                   <input type="hidden" name="id" value={item.id} />

@@ -1,7 +1,7 @@
 "use server";
 
 import { prisma } from "@/lib/prisma";
-import { requireUserId } from "@/lib/session";
+import { requireScope, scopeFilter } from "@/lib/household-scope";
 
 export async function listStores() {
   return prisma.store.findMany({ orderBy: { sortOrder: "asc" } });
@@ -11,9 +11,9 @@ export async function listStores() {
 // tienda donde más veces se ha comprado antes algo con ese nombre — nunca la asigna sola, solo
 // la propone para que el usuario la confirme.
 export async function suggestStoreForProduct(productName: string): Promise<string | null> {
-  const userId = await requireUserId();
+  const scope = await requireScope();
   const items = await prisma.orderItem.findMany({
-    where: { product: { userId, name: productName }, order: { storeId: { not: null } } },
+    where: { product: { ...scopeFilter(scope), name: productName }, order: { storeId: { not: null } } },
     select: { order: { select: { storeId: true } } },
   });
   if (items.length === 0) return null;

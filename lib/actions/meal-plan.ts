@@ -3,15 +3,16 @@
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { requireUserId } from "@/lib/session";
+import { requireScope, scopeFilter, scopeCreateData } from "@/lib/household-scope";
 import { addDays, type MealType } from "@/lib/date-utils";
 import { normalizeIngredientName } from "@/lib/ingredient-normalize";
 
 export async function getWeekMealPlan(weekStart: Date) {
-  const userId = await requireUserId();
+  const scope = await requireScope();
   const weekEnd = addDays(weekStart, 7);
   const entries = await prisma.mealPlanEntry.findMany({
-    where: { userId, date: { gte: weekStart, lt: weekEnd } },
-    include: { recipe: true },
+    where: { ...scopeFilter(scope), date: { gte: weekStart, lt: weekEnd } },
+    include: { recipe: true, user: { select: { name: true, email: true } } },
   });
   return entries;
 }
@@ -25,21 +26,21 @@ export async function addMeal(input: {
   recipeId: string;
   servings: number;
 }) {
-  const userId = await requireUserId();
+  const scope = await requireScope();
   const date = new Date(`${input.date}T00:00:00.000Z`);
 
   await prisma.mealPlanEntry.create({
-    data: { userId, date, mealType: input.mealType, recipeId: input.recipeId, servings: input.servings },
+    data: { ...scopeCreateData(scope), date, mealType: input.mealType, recipeId: input.recipeId, servings: input.servings },
   });
 
   revalidatePath("/menu-semanal");
 }
 
 export async function updateMealEntry(input: { entryId: string; recipeId: string; servings: number }) {
-  const userId = await requireUserId();
+  const scope = await requireScope();
 
   await prisma.mealPlanEntry.updateMany({
-    where: { id: input.entryId, userId },
+    where: { id: input.entryId, ...scopeFilter(scope) },
     data: { recipeId: input.recipeId, servings: input.servings },
   });
 
@@ -47,9 +48,10 @@ export async function updateMealEntry(input: { entryId: string; recipeId: string
 }
 
 export async function removeMeal(formData: FormData) {
-  const userId = await requireUserId();
+  const scope = await requireScope();
   const id = String(formData.get("id"));
-  await prisma.mealPlanEntry.deleteMany({ where: { id, userId } });
+  // Con hogar, cualquier miembro puede quitar una comida que haya agregado otro.
+  await prisma.mealPlanEntry.deleteMany({ where: { id, ...scopeFilter(scope) } });
   revalidatePath("/menu-semanal");
 }
 
@@ -57,12 +59,13 @@ export type PrepareMealResult = { success: boolean; message: string };
 
 // Marca una comida planeada como preparada y descuenta sus ingredientes del inventario,
 // escalados según las porciones reales contra las porciones base de la receta. Los
-// ingredientes se buscan por nombre en los productos del usuario (se crean si no existían).
+// ingredientes se buscan por nombre en los productos del usuario (u hogar, si tiene).
 export async function prepareMeal(entryId: string): Promise<PrepareMealResult> {
   try {
     const userId = await requireUserId();
+    const scope = await requireScope();
     const entry = await prisma.mealPlanEntry.findFirst({
-      where: { id: entryId, userId },
+      where: { id: entryId, ...scopeFilter(scope) },
       include: { recipe: { include: { ingredients: true } } },
     });
     if (!entry) return { success: false, message: "Comida no encontrada" };
@@ -73,11 +76,10 @@ export async function prepareMeal(entryId: string): Promise<PrepareMealResult> {
     for (const ing of entry.recipe.ingredients) {
       const scaledQty = Math.round(ing.quantity * scale * 100) / 100;
 
-      const product = await prisma.product.upsert({
-        where: { userId_name: { userId, name: ing.name } },
-        update: {},
-        create: { userId, name: ing.name, unit: ing.unit },
-      });
+      let product = await prisma.product.findFirst({ where: { ...scopeFilter(scope), name: ing.name } });
+      if (!product) {
+        product = await prisma.product.create({ data: { ...scopeCreateData(scope), name: ing.name, unit: ing.unit } });
+      }
 
       const pantryItem = await prisma.pantryItem.findUnique({ where: { productId: product.id } });
       if (pantryItem) {
@@ -135,10 +137,10 @@ const PANTRY_STAPLES = [
 export type PantryBasicRow = { name: string; unit: string; quantity: number };
 
 export async function getWeekPantryBasics(weekStart: Date): Promise<PantryBasicRow[]> {
-  const userId = await requireUserId();
+  const scope = await requireScope();
   const weekEnd = addDays(weekStart, 7);
   const entries = await prisma.mealPlanEntry.findMany({
-    where: { userId, date: { gte: weekStart, lt: weekEnd }, prepared: false },
+    where: { ...scopeFilter(scope), date: { gte: weekStart, lt: weekEnd }, prepared: false },
     include: { recipe: { include: { ingredients: true } } },
   });
 
@@ -166,18 +168,17 @@ export async function getWeekPantryBasics(weekStart: Date): Promise<PantryBasicR
 // El usuario dice "no lo tengo" para un básico de despensa sugerido -> se agrega a Mi lista
 // igual que cualquier producto agregado a mano.
 export async function confirmPantryBasic(formData: FormData) {
-  const userId = await requireUserId();
+  const scope = await requireScope();
   const name = String(formData.get("name") ?? "").trim();
   const unit = String(formData.get("unit") ?? "pza").trim() || "pza";
   const quantity = Number(formData.get("quantity") ?? 1);
   if (!name) return;
 
-  const product = await prisma.product.upsert({
-    where: { userId_name: { userId, name } },
-    update: {},
-    create: { userId, name, unit },
-  });
-  await prisma.shoppingListItem.create({ data: { userId, productId: product.id, quantity } });
+  let product = await prisma.product.findFirst({ where: { ...scopeFilter(scope), name } });
+  if (!product) {
+    product = await prisma.product.create({ data: { ...scopeCreateData(scope), name, unit } });
+  }
+  await prisma.shoppingListItem.create({ data: { ...scopeCreateData(scope), productId: product.id, quantity } });
   revalidatePath("/lista-compra");
   revalidatePath("/menu-semanal");
 }

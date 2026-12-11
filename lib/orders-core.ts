@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { scopeFilter } from "@/lib/household-scope";
 
 export type RegisterOrderItemInput = {
   productId: string;
@@ -19,6 +20,9 @@ export type RegisterOrderInput = {
 export async function registerOrderForUser(userId: string, input: RegisterOrderInput) {
   const items = input.items.filter((i) => i.productId && i.quantity > 0);
   if (items.length === 0) throw new Error("El pedido necesita al menos un producto con cantidad");
+
+  const orderingUser = await prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { householdId: true } });
+  const scope = scopeFilter({ userId, householdId: orderingUser.householdId });
 
   const order = await prisma.order.create({
     data: {
@@ -50,8 +54,10 @@ export async function registerOrderForUser(userId: string, input: RegisterOrderI
       });
     }
 
+    // Si hay hogar, marca como resuelto el pendiente de cualquier miembro (no solo el de quien
+    // ordena) — es la misma lista compartida.
     await prisma.shoppingListItem.updateMany({
-      where: { productId: item.productId, userId, fulfilled: false },
+      where: { productId: item.productId, ...scope, fulfilled: false },
       data: { fulfilled: true },
     });
   }

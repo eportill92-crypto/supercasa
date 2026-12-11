@@ -10,15 +10,20 @@ import {
   setPreferredPaymentMethod,
   getProfile,
 } from "@/lib/actions/settings";
+import { getHousehold } from "@/lib/actions/household";
+import { requireUserId } from "@/lib/session";
 import { PAYMENT_METHODS } from "@/lib/payment-methods";
 import ChangePasswordForm from "@/components/ChangePasswordForm";
+import HouseholdSettings from "@/components/HouseholdSettings";
 
 export default async function AjustesPage() {
-  const [address, autoOrderEnabled, preferredPaymentMethod, profile] = await Promise.all([
+  const [address, autoOrderEnabled, preferredPaymentMethod, profile, household, userId] = await Promise.all([
     getDefaultAddress(),
     getAutoOrderEnabled(),
     getPreferredPaymentMethod(),
     getProfile(),
+    getHousehold(),
+    requireUserId(),
   ]);
 
   return (
@@ -32,6 +37,21 @@ export default async function AjustesPage() {
 
       <div className="grid gap-6 lg:grid-cols-2 lg:items-start">
         <div className="flex flex-col gap-6">
+          <section className="card">
+            <h2 className="flex items-center gap-3 font-logo text-lg font-bold text-ink">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-light text-brand-text">🏠</span>
+              Cuenta familiar
+            </h2>
+            <p className="mt-1 text-sm text-ink-soft">
+              {household
+                ? "Lista de compra, plan semanal, recetas y productos se comparten con el resto de tu hogar."
+                : "Crea una cuenta familiar o únete con un código para compartir tu lista de compra, plan semanal y recetas con el resto de tu hogar."}
+            </p>
+            <div className="mt-4">
+              <HouseholdSettings household={household} currentUserId={userId} />
+            </div>
+          </section>
+
           <section className="card">
             <h2 className="flex items-center gap-3 font-logo text-lg font-bold text-ink">
               <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-light text-brand-text">💳</span>

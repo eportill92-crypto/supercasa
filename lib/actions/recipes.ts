@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { requireUserId } from "@/lib/session";
+import { requireScope, scopeFilter, scopeCreateData } from "@/lib/household-scope";
 
 export type RecipeIngredientInput = {
   productName: string;
@@ -37,17 +38,19 @@ export type RecipeRecommendation = {
 };
 
 // Recetas ordenadas para recomendar qué cocinar con lo que hay ahora en el inventario.
-// Prioriza: 1) recetas propias, 2) recetas que este usuario ya cocinó, 3) qué tanto de la
-// receta ya tiene en casa. Incluye las recetas base (compartidas) y las propias del usuario.
+// Prioriza: 1) recetas propias (del usuario o su hogar), 2) recetas que este usuario ya
+// cocinó, 3) qué tanto de la receta ya tiene en casa. Incluye las recetas base (compartidas)
+// y las propias del usuario/hogar.
 export async function getRecipeRecommendations(): Promise<RecipeRecommendation[]> {
   const userId = await requireUserId();
+  const scope = await requireScope();
 
   const [recipes, pantryItems, myUsageCounts] = await Promise.all([
     prisma.recipe.findMany({
-      where: { OR: [{ userId: null }, { userId }] },
+      where: { OR: [{ userId: null }, scopeFilter(scope)] },
       include: { ingredients: true, recipeCategory: true },
     }),
-    prisma.pantryItem.findMany({ where: { userId }, include: { product: true } }),
+    prisma.pantryItem.findMany({ where: { product: scopeFilter(scope) }, include: { product: true } }),
     prisma.mealPlanEntry.groupBy({
       by: ["recipeId"],
       where: { userId, prepared: true },
@@ -112,14 +115,14 @@ export async function getRecipeRecommendations(): Promise<RecipeRecommendation[]
 }
 
 export async function addRecipe(input: AddRecipeInput) {
-  const userId = await requireUserId();
+  const scope = await requireScope();
   const ingredients = input.ingredients.filter((i) => i.productName.trim() && i.quantity > 0);
   if (!input.name.trim()) throw new Error("La receta necesita un nombre");
   if (ingredients.length === 0) throw new Error("Agrega al menos un ingrediente");
 
   await prisma.recipe.create({
     data: {
-      userId,
+      ...scopeCreateData(scope),
       name: input.name.trim(),
       source: "user",
       mealType: input.mealType || undefined,
@@ -142,15 +145,15 @@ export async function addRecipe(input: AddRecipeInput) {
 
 // Las porciones que registra una receta son solo una referencia (no siempre va a comer
 // la misma cantidad de gente) — se puede corregir en cualquier momento. Solo aplica a
-// recetas propias del usuario; las recetas base son compartidas entre todos.
+// recetas propias (del usuario o su hogar); las recetas base son compartidas entre todos.
 export async function updateRecipeServings(formData: FormData) {
-  const userId = await requireUserId();
+  const scope = await requireScope();
   const id = String(formData.get("id"));
   const servings = Number(formData.get("servings"));
   if (!(servings > 0)) throw new Error("Las porciones deben ser mayores a 0");
 
   await prisma.recipe.updateMany({
-    where: { id, userId },
+    where: { id, ...scopeFilter(scope) },
     data: { servings: Math.round(servings) },
   });
 
@@ -159,28 +162,27 @@ export async function updateRecipeServings(formData: FormData) {
 }
 
 export async function deleteRecipe(formData: FormData) {
-  const userId = await requireUserId();
+  const scope = await requireScope();
   const id = String(formData.get("id"));
-  await prisma.recipe.deleteMany({ where: { id, userId } });
+  await prisma.recipe.deleteMany({ where: { id, ...scopeFilter(scope) } });
   revalidatePath("/recetas");
   revalidatePath("/menu-semanal");
 }
 
 // Agrega a la lista de compra lo que le falta a una receta para poder cocinarla.
 export async function addMissingIngredientsToShoppingList(recipeId: string) {
-  const userId = await requireUserId();
+  const scope = await requireScope();
   const recommendations = await getRecipeRecommendations();
   const recipe = recommendations.find((r) => r.id === recipeId);
   if (!recipe) throw new Error("Receta no encontrada");
 
   for (const item of recipe.missing) {
-    const product = await prisma.product.upsert({
-      where: { userId_name: { userId, name: item.name } },
-      update: {},
-      create: { userId, name: item.name, unit: item.unit },
-    });
+    let product = await prisma.product.findFirst({ where: { ...scopeFilter(scope), name: item.name } });
+    if (!product) {
+      product = await prisma.product.create({ data: { ...scopeCreateData(scope), name: item.name, unit: item.unit } });
+    }
     await prisma.shoppingListItem.create({
-      data: { userId, productId: product.id, quantity: item.needed },
+      data: { ...scopeCreateData(scope), productId: product.id, quantity: item.needed },
     });
   }
 
@@ -189,9 +191,9 @@ export async function addMissingIngredientsToShoppingList(recipeId: string) {
 }
 
 export async function listAllRecipes() {
-  const userId = await requireUserId();
+  const scope = await requireScope();
   return prisma.recipe.findMany({
-    where: { OR: [{ userId: null }, { userId }] },
+    where: { OR: [{ userId: null }, scopeFilter(scope)] },
     include: { ingredients: true, recipeCategory: true },
     orderBy: { name: "asc" },
   });

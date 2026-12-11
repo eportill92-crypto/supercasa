@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { requireUserId } from "@/lib/session";
+import { requireScope, scopeFilter, scopeCreateData } from "@/lib/household-scope";
 
 export type RecurrenceReminder = {
   productId: string;
@@ -72,14 +73,14 @@ export async function getRecurrenceReminders(): Promise<RecurrenceReminder[]> {
 }
 
 export async function addRecurrenceReminderToList(formData: FormData) {
-  const userId = await requireUserId();
+  const scope = await requireScope();
   const productId = String(formData.get("productId") ?? "");
   if (!productId) return;
 
-  const product = await prisma.product.findFirst({ where: { id: productId, userId } });
+  const product = await prisma.product.findFirst({ where: { id: productId, ...scopeFilter(scope) } });
   if (!product) return;
 
-  await prisma.shoppingListItem.create({ data: { userId, productId, quantity: 1 } });
+  await prisma.shoppingListItem.create({ data: { ...scopeCreateData(scope), productId, quantity: 1 } });
   revalidatePath("/lista-compra");
   revalidatePath("/");
 }

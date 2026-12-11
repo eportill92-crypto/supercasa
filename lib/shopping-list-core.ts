@@ -1,6 +1,8 @@
 import { prisma } from "@/lib/prisma";
 import { getMonday, addDays } from "@/lib/date-utils";
 import { normalizeIngredientName } from "@/lib/ingredient-normalize";
+import type { Scope } from "@/lib/household-scope";
+import { scopeFilter } from "@/lib/household-scope";
 
 export type ShoppingListRow = {
   productId: string;
@@ -9,32 +11,42 @@ export type ShoppingListRow = {
   suggestedQty: number;
   reason: "agregado_manual" | "plan_semana" | "pedido_anterior";
   manualItemId?: string;
+  addedByUserId?: string;
 };
 
 // La lista se arma sola con tres fuentes (no con inventario/despensa, muy difícil de mantener
 // al día): lo agregado a mano, los ingredientes de lo que planeaste cocinar esta semana (y
 // todavía no preparas), y lo que pediste la última vez por si quieres repetirlo.
-// Recibe el userId explícito (en vez de leerlo de la sesión) para poder correrse tanto desde
-// una Server Action (app web) como desde un script fuera de una sesión HTTP (robot de GitHub Actions).
-export async function computeShoppingListForUser(userId: string): Promise<ShoppingListRow[]> {
+// `filter` es `{ userId }` (cuenta independiente) o `{ householdId }` (cuenta familiar: ve lo
+// de todo el hogar, no solo lo propio).
+async function computeShoppingList(
+  filter: { userId: string } | { householdId: string },
+  createScope: Scope,
+): Promise<ShoppingListRow[]> {
   const weekStart = getMonday(new Date());
   const weekEnd = addDays(weekStart, 7);
 
   const [manualItems, plannedEntries, lastOrder] = await Promise.all([
     prisma.shoppingListItem.findMany({
-      where: { userId, fulfilled: false },
+      where: { ...filter, fulfilled: false },
       include: { product: true },
       orderBy: { addedAt: "asc" },
     }),
     prisma.mealPlanEntry.findMany({
-      where: { userId, date: { gte: weekStart, lt: weekEnd }, prepared: false },
+      where: { ...filter, date: { gte: weekStart, lt: weekEnd }, prepared: false },
       include: { recipe: { include: { ingredients: true } } },
     }),
-    prisma.order.findFirst({
-      where: { userId },
-      include: { items: { include: { product: true } } },
-      orderBy: { placedAt: "desc" },
-    }),
+    "householdId" in filter
+      ? prisma.order.findFirst({
+          where: { user: { householdId: filter.householdId } },
+          include: { items: { include: { product: true } } },
+          orderBy: { placedAt: "desc" },
+        })
+      : prisma.order.findFirst({
+          where: filter,
+          include: { items: { include: { product: true } } },
+          orderBy: { placedAt: "desc" },
+        }),
   ]);
 
   const rows: ShoppingListRow[] = [];
@@ -59,6 +71,7 @@ export async function computeShoppingListForUser(userId: string): Promise<Shoppi
       suggestedQty: manual.quantity,
       reason: "agregado_manual",
       manualItemId: manual.id,
+      addedByUserId: manual.userId,
     });
   }
 
@@ -81,11 +94,10 @@ export async function computeShoppingListForUser(userId: string): Promise<Shoppi
   }
 
   for (const { name, unit, quantity } of neededByKey.values()) {
-    const product = await prisma.product.upsert({
-      where: { userId_name: { userId, name } },
-      update: {},
-      create: { userId, name, unit },
-    });
+    let product = await prisma.product.findFirst({ where: { ...filter, name } });
+    if (!product) {
+      product = await prisma.product.create({ data: { ...createScope, name, unit } });
+    }
     upsertRow({
       productId: product.id,
       name: product.name,
@@ -108,4 +120,17 @@ export async function computeShoppingListForUser(userId: string): Promise<Shoppi
   }
 
   return rows;
+}
+
+// Para el robot de GitHub Actions (corre fuera de una sesión HTTP, con el userId explícito de
+// la cuenta que tiene la automatización activa) — siempre por cuenta individual, nunca por
+// hogar, porque las credenciales de La Comer y el pedido en sí son de esa cuenta puntual.
+export async function computeShoppingListForUser(userId: string): Promise<ShoppingListRow[]> {
+  return computeShoppingList({ userId }, { userId, householdId: null });
+}
+
+// Para la app (Server Actions): usa el alcance ya resuelto del usuario en sesión — su hogar si
+// tiene cuenta familiar, o solo lo suyo si no.
+export async function computeShoppingListForScope(scope: Scope): Promise<ShoppingListRow[]> {
+  return computeShoppingList(scopeFilter(scope), scope);
 }

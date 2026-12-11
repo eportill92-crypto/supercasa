@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { requireUserId } from "@/lib/session";
+import { requireScope, scopeFilter } from "@/lib/household-scope";
 import { registerOrderForUser, type RegisterOrderInput } from "@/lib/orders-core";
 
 export type { RegisterOrderItemInput, RegisterOrderInput } from "@/lib/orders-core";
@@ -26,8 +27,8 @@ export async function getLastOrder() {
 }
 
 export async function listAllProducts() {
-  const userId = await requireUserId();
-  return prisma.product.findMany({ where: { userId }, orderBy: { name: "asc" } });
+  const scope = await requireScope();
+  return prisma.product.findMany({ where: scopeFilter(scope), orderBy: { name: "asc" } });
 }
 
 // Registra lo que se compró (a mano o vía automatización), repone la despensa y marca

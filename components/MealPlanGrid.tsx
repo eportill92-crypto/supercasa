@@ -13,6 +13,7 @@ type Entry = {
   servings: number;
   prepared: boolean;
   recipe: { name: string };
+  user: { name: string | null; email: string };
 };
 
 const MEAL_LABELS: Record<MealType, string> = {
@@ -50,12 +51,14 @@ export default function MealPlanGrid({
   recipes,
   categories,
   mealTypes,
+  showAttribution = false,
 }: {
   weekDays: Date[];
   entries: Entry[];
   recipes: PickerRecipe[];
   categories: PickerCategory[];
   mealTypes: readonly MealType[];
+  showAttribution?: boolean;
 }) {
   const [formTarget, setFormTarget] = useState<FormTarget | null>(null);
   const [isPending, startTransition] = useTransition();
@@ -139,6 +142,11 @@ export default function MealPlanGrid({
                             <div key={entry.id} className="flex flex-col gap-1">
                               <span className="break-words text-xs font-bold text-ink">{entry.recipe.name}</span>
                               <span className="text-xs text-ink-soft">{entry.servings} porciones</span>
+                              {showAttribution && (
+                                <span className="text-xs text-ink-soft">
+                                  agregó {entry.user.name ?? entry.user.email.split("@")[0]}
+                                </span>
+                              )}
                               {entry.prepared ? (
                                 <span className="badge-mint w-fit">✔ Preparada</span>
                               ) : (

@@ -5,6 +5,7 @@ import { getWeekMealPlan, getWeekPantryBasics } from "@/lib/actions/meal-plan";
 import { getMonday, addDays, MEAL_TYPES } from "@/lib/date-utils";
 import { listAllRecipes } from "@/lib/actions/recipes";
 import { listRecipeCategories } from "@/lib/actions/categories";
+import { getHousehold } from "@/lib/actions/household";
 import MealPlanGrid from "@/components/MealPlanGrid";
 import DayMealPlan from "@/components/DayMealPlan";
 import PantryBasicsChecklist from "@/components/PantryBasicsChecklist";
@@ -28,12 +29,14 @@ export default async function MenuSemanalPage({
   const view = params.view === "dia" ? "dia" : "semana";
   const selectedDay = params.day ? new Date(`${params.day}T00:00:00.000Z`) : weekDays[0];
 
-  const [entries, recipes, recipeCategories, pantryBasics] = await Promise.all([
+  const [entries, recipes, recipeCategories, pantryBasics, household] = await Promise.all([
     getWeekMealPlan(weekStart),
     listAllRecipes(),
     listRecipeCategories(),
     getWeekPantryBasics(weekStart),
+    getHousehold(),
   ]);
+  const showAttribution = !!household;
 
   const prevWeek = isoDate(addDays(weekStart, -7));
   const nextWeek = isoDate(addDays(weekStart, 7));
@@ -117,6 +120,7 @@ export default async function MenuSemanalPage({
             recipes={pickerRecipes}
             categories={recipeCategories}
             mealTypes={MEAL_TYPES}
+            showAttribution={showAttribution}
           />
         </>
       ) : (
@@ -126,6 +130,7 @@ export default async function MenuSemanalPage({
           recipes={pickerRecipes}
           categories={recipeCategories}
           mealTypes={MEAL_TYPES}
+          showAttribution={showAttribution}
         />
       )}
 

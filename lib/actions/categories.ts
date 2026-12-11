@@ -2,30 +2,30 @@
 
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
-import { requireUserId } from "@/lib/session";
+import { requireScope, scopeFilter, scopeCreateData } from "@/lib/household-scope";
 
-// Categorías = default del sistema (userId null, compartidas) + las propias que cada usuario
-// crea (ej. "Cenas light"). Siempre se listan default primero, luego las propias, alfabético.
+// Categorías = default del sistema (userId null, compartidas) + las propias de cada usuario u
+// hogar (ej. "Cenas light"). Siempre se listan default primero, luego las propias, alfabético.
 
 export async function listProductCategories() {
-  const userId = await requireUserId();
+  const scope = await requireScope();
   return prisma.productCategory.findMany({
-    where: { OR: [{ userId: null }, { userId }] },
+    where: { OR: [{ userId: null }, scopeFilter(scope)] },
     orderBy: [{ userId: "asc" }, { sortOrder: "asc" }, { name: "asc" }],
   });
 }
 
 export async function createProductCategory(formData: FormData) {
-  const userId = await requireUserId();
+  const scope = await requireScope();
   const name = String(formData.get("name") ?? "").trim();
   const emoji = String(formData.get("emoji") ?? "").trim() || "🏷️";
   if (!name) throw new Error("La categoría necesita un nombre");
 
-  const existing = await prisma.productCategory.findFirst({ where: { userId, name } });
+  const existing = await prisma.productCategory.findFirst({ where: { ...scopeFilter(scope), name } });
   if (existing) return existing;
 
   const created = await prisma.productCategory.create({
-    data: { userId, name, emoji, sortOrder: 100 },
+    data: { ...scopeCreateData(scope), name, emoji, sortOrder: 100 },
   });
 
   revalidatePath("/pedir-super");
@@ -41,17 +41,26 @@ export async function createProductCategoryAction(formData: FormData): Promise<v
   await createProductCategory(formData);
 }
 
-// Productos ya conocidos del usuario (los haya pedido o no), agrupados por categoría, para
-// que "Pedir el súper" pueda mostrar tiles expandibles en vez de un formulario en blanco.
+// Productos ya conocidos del usuario (u hogar, si tiene), agrupados por categoría, para que
+// "Pedir el súper" pueda mostrar tiles expandibles en vez de un formulario en blanco.
 export async function listProductsGroupedByCategory() {
-  const userId = await requireUserId();
+  const scope = await requireScope();
   const [categories, products] = await Promise.all([
     listProductCategories(),
-    prisma.product.findMany({ where: { userId }, orderBy: { name: "asc" } }),
+    prisma.product.findMany({ where: scopeFilter(scope), orderBy: { name: "asc" } }),
   ]);
 
   const byCategoryId = new Map(categories.map((c) => [c.id, { ...c, products: [] as typeof products }]));
-  const uncategorized = { id: "sin-categoria", userId: null, name: "Sin categoría", emoji: "🏷️", sortOrder: 999, createdAt: new Date(), products: [] as typeof products };
+  const uncategorized = {
+    id: "sin-categoria",
+    userId: null,
+    householdId: null,
+    name: "Sin categoría",
+    emoji: "🏷️",
+    sortOrder: 999,
+    createdAt: new Date(),
+    products: [] as typeof products,
+  };
 
   for (const product of products) {
     const bucket = product.productCategoryId ? byCategoryId.get(product.productCategoryId) : undefined;
@@ -64,24 +73,24 @@ export async function listProductsGroupedByCategory() {
 }
 
 export async function listRecipeCategories() {
-  const userId = await requireUserId();
+  const scope = await requireScope();
   return prisma.recipeCategory.findMany({
-    where: { OR: [{ userId: null }, { userId }] },
+    where: { OR: [{ userId: null }, scopeFilter(scope)] },
     orderBy: [{ userId: "asc" }, { sortOrder: "asc" }, { name: "asc" }],
   });
 }
 
 export async function createRecipeCategory(formData: FormData) {
-  const userId = await requireUserId();
+  const scope = await requireScope();
   const name = String(formData.get("name") ?? "").trim();
   const emoji = String(formData.get("emoji") ?? "").trim() || "🍽️";
   if (!name) throw new Error("La categoría necesita un nombre");
 
-  const existing = await prisma.recipeCategory.findFirst({ where: { userId, name } });
+  const existing = await prisma.recipeCategory.findFirst({ where: { ...scopeFilter(scope), name } });
   if (existing) return existing;
 
   const created = await prisma.recipeCategory.create({
-    data: { userId, name, emoji, sortOrder: 100 },
+    data: { ...scopeCreateData(scope), name, emoji, sortOrder: 100 },
   });
 
   revalidatePath("/recetario");

@@ -2,11 +2,14 @@ export const dynamic = "force-dynamic";
 
 import Link from "next/link";
 import { getProfile, updateProfileAction, hasLacomerCredentials } from "@/lib/actions/settings";
+import { getMyProfile } from "@/lib/actions/profile";
 import { logoutAction } from "@/lib/actions/auth";
+import Avatar from "@/components/Avatar";
+import CopyLinkButton from "@/components/CopyLinkButton";
+import ProfileTagsForm from "@/components/ProfileTagsForm";
 
 export default async function MiPerfilPage() {
-  const [profile, { configured }] = await Promise.all([getProfile(), hasLacomerCredentials()]);
-  const initial = (profile.name || profile.email || "?").trim().charAt(0).toUpperCase();
+  const [profile, { configured }, myProfile] = await Promise.all([getProfile(), hasLacomerCredentials(), getMyProfile()]);
 
   return (
     <div className="flex flex-col gap-6">
@@ -15,17 +18,19 @@ export default async function MiPerfilPage() {
         <p className="mt-1 text-sm text-ink-soft">Tu nombre y los datos básicos de tu cuenta.</p>
       </div>
 
-      <section className="card flex items-center gap-4">
-        <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-brand text-2xl font-extrabold text-white">
-          {initial}
-        </div>
-        <div>
+      <section className="card flex flex-wrap items-center gap-4">
+        <Avatar name={profile.name} email={profile.email} color={myProfile.profileColor} size="md" className="!h-16 !w-16 !text-2xl" />
+        <div className="flex-1">
           <div className="font-logo text-xl font-bold">{profile.name || "Tu cuenta"}</div>
           <p className="text-sm text-ink-soft">
             Miembro desde el{" "}
             {new Date(profile.createdAt).toLocaleDateString("es-MX", { year: "numeric", month: "long", day: "numeric" })}
           </p>
         </div>
+        <CopyLinkButton path={`/perfil/${myProfile.profileSlug}`} label="Copiar link de mi perfil" />
+        <Link href={`/perfil/${myProfile.profileSlug}`} className="btn-primary">
+          Ver mi perfil público
+        </Link>
       </section>
 
       <div className="grid gap-6 lg:grid-cols-[1fr_320px] lg:items-start">
@@ -49,6 +54,22 @@ export default async function MiPerfilPage() {
               </button>
             </div>
           </form>
+        </section>
+
+        <section className="card lg:col-span-2">
+          <h2 className="font-logo text-lg font-bold">Bio y tags de personalidad</h2>
+          <p className="mt-1 text-xs text-ink-soft">
+            Aparecen en la lista familiar, como autor de tus Tastelists, y en tu perfil público. Los tags predefinidos
+            también mejoran tus recomendaciones de recetas.
+          </p>
+          <div className="mt-3">
+            <ProfileTagsForm
+              bio={myProfile.bio}
+              profileColor={myProfile.profileColor}
+              personalityTags={myProfile.personalityTags}
+              customTags={myProfile.customTags}
+            />
+          </div>
         </section>
 
         <section className="card flex flex-col divide-y divide-black/5 !p-0">

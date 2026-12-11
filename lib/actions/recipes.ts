@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { requireUserId } from "@/lib/session";
 import { requireScope, scopeFilter, scopeCreateData } from "@/lib/household-scope";
+import { isPersonalityTag } from "@/lib/personality-tags";
 
 export type RecipeIngredientInput = {
   productName: string;
@@ -17,6 +18,7 @@ export type AddRecipeInput = {
   recipeCategoryId?: string;
   servings: number;
   instructions?: string;
+  tags?: string[];
   ingredients: RecipeIngredientInput[];
 };
 
@@ -29,6 +31,7 @@ export type RecipeRecommendation = {
   recipeCategoryEmoji: string | null;
   servings: number;
   instructions: string | null;
+  tags: string[];
   source: string;
   timesUsedByMe: number;
   haveCount: number;
@@ -45,7 +48,7 @@ export async function getRecipeRecommendations(): Promise<RecipeRecommendation[]
   const userId = await requireUserId();
   const scope = await requireScope();
 
-  const [recipes, pantryItems, myUsageCounts] = await Promise.all([
+  const [recipes, pantryItems, myUsageCounts, me] = await Promise.all([
     prisma.recipe.findMany({
       where: { OR: [{ userId: null }, scopeFilter(scope)] },
       include: { ingredients: true, recipeCategory: true },
@@ -56,10 +59,12 @@ export async function getRecipeRecommendations(): Promise<RecipeRecommendation[]
       where: { userId, prepared: true },
       _count: { _all: true },
     }),
+    prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { personalityTags: true } }),
   ]);
 
   const pantryByName = new Map(pantryItems.map((p) => [p.product.name, p.quantity]));
   const myUsageByRecipe = new Map(myUsageCounts.map((c) => [c.recipeId, c._count._all]));
+  const myTags = new Set(me.personalityTags);
 
   const recommendations: RecipeRecommendation[] = recipes.map((recipe) => {
     const missing: RecipeRecommendation["missing"] = [];
@@ -90,6 +95,7 @@ export async function getRecipeRecommendations(): Promise<RecipeRecommendation[]
       recipeCategoryEmoji: recipe.recipeCategory?.emoji ?? null,
       servings: recipe.servings,
       instructions: recipe.instructions,
+      tags: recipe.tags,
       source: recipe.userId ? "user" : "seed",
       timesUsedByMe: myUsageByRecipe.get(recipe.id) ?? 0,
       haveCount,
@@ -99,10 +105,18 @@ export async function getRecipeRecommendations(): Promise<RecipeRecommendation[]
     };
   });
 
+  // Tags de personalidad del perfil (Fase 3): cuántos tags de la receta coinciden con los
+  // míos — un empate entre "mías/ya preparadas" se desempata por esto antes del % de
+  // ingredientes que tengo, para que lo que me define sí tenga peso real en lo que se sugiere.
+  const tagMatchCount = (r: RecipeRecommendation) => r.tags.filter((t) => myTags.has(t)).length;
+
   recommendations.sort((a, b) => {
     const priority = (r: RecipeRecommendation) => (r.source === "user" ? 2 : r.timesUsedByMe > 0 ? 1 : 0);
     const pDiff = priority(b) - priority(a);
     if (pDiff !== 0) return pDiff;
+
+    const tagDiff = tagMatchCount(b) - tagMatchCount(a);
+    if (tagDiff !== 0) return tagDiff;
 
     const matchA = a.totalCount === 0 ? 0 : a.haveCount / a.totalCount;
     const matchB = b.totalCount === 0 ? 0 : b.haveCount / b.totalCount;
@@ -129,6 +143,7 @@ export async function addRecipe(input: AddRecipeInput) {
       recipeCategoryId: input.recipeCategoryId || undefined,
       servings: input.servings > 0 ? input.servings : 4,
       instructions: input.instructions?.trim() || undefined,
+      tags: input.tags?.filter(isPersonalityTag) ?? [],
       ingredients: {
         create: ingredients.map((i) => ({
           name: i.productName.trim(),

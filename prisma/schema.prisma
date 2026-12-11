@@ -34,6 +34,17 @@ model User {
   onboardingCompletedAt  DateTime?
   householdSize          Int? // "¿para cuántas personas compras?" — default de porciones al crear recetas
 
+  // Perfil (Fase 3): bio y tags de personalidad para recomendaciones; aparece en la lista
+  // familiar, como autor de Tastelists, y en un perfil público propio.
+  bio             String?
+  personalityTags String[] @default([]) // tomados de lib/personality-tags.ts — estos sí afectan getRecipeRecommendations
+  customTags      String[] @default([]) // texto libre del usuario — solo descriptivos, no afectan recomendaciones
+  profileColor    String   @default("brand") // ver lib/tastelist-colors.ts, mismo manual de marca
+  // Link del perfil público (como Tastelist.shareSlug) — único y requerido, así que la
+  // migración backfillea un slug para cada cuenta que ya existía, igual que se hizo antes
+  // con onboardingCompletedAt.
+  profileSlug     String   @unique @default(cuid())
+
   // Cuenta familiar (opcional): null = cuenta independiente, exactamente como antes de esto.
   // Con valor, el usuario comparte lista de compra, plan semanal, recetas propias y catálogo
   // de productos con el resto del hogar — ver lib/household-scope.ts.
@@ -317,6 +328,7 @@ model Recipe {
   createdAt        DateTime        @default(now())
   recipeCategoryId String?
   recipeCategory   RecipeCategory? @relation(fields: [recipeCategoryId], references: [id])
+  tags             String[]        @default([]) // de lib/personality-tags.ts — opcional, usado para match con los tags de personalidad del perfil
 
   ingredients     RecipeIngredient[]
   mealPlanEntries MealPlanEntry[]

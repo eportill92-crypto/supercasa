@@ -3,6 +3,7 @@
 import { useRef, useState, useTransition } from "react";
 import { addRecipe } from "@/lib/actions/recipes";
 import { createRecipeCategory } from "@/lib/actions/categories";
+import { PERSONALITY_TAGS } from "@/lib/personality-tags";
 import {
   extractRecipeFromImage,
   extractRecipeFromPdf,
@@ -46,6 +47,7 @@ export default function AddRecipeForm({ categories }: { categories: RecipeCatego
   const [servings, setServings] = useState(4);
   const [instructions, setInstructions] = useState("");
   const [rows, setRows] = useState<IngredientRow[]>([{ productName: "", unit: "pza", quantity: 1 }]);
+  const [tags, setTags] = useState<string[]>([]);
   const [isPending, startTransition] = useTransition();
   const [message, setMessage] = useState<string | null>(null);
 
@@ -138,6 +140,7 @@ export default function AddRecipeForm({ categories }: { categories: RecipeCatego
           recipeCategoryId: categoryId || undefined,
           servings,
           instructions,
+          tags,
           ingredients: rows,
         });
         setMessage("Receta guardada. 🎉");
@@ -146,6 +149,7 @@ export default function AddRecipeForm({ categories }: { categories: RecipeCatego
         setRows([{ productName: "", unit: "pza", quantity: 1 }]);
         setShowNewCategory(false);
         setNewCategoryName("");
+        setTags([]);
       } catch (err) {
         setMessage(err instanceof Error ? err.message : "Error al guardar la receta");
       }
@@ -323,6 +327,26 @@ export default function AddRecipeForm({ categories }: { categories: RecipeCatego
         rows={3}
         className="input"
       />
+
+      <div>
+        <label className="text-xs font-bold uppercase tracking-wide text-ink-soft">
+          Tags (opcional, para que aparezca en recomendaciones de quien tenga esos gustos)
+        </label>
+        <div className="mt-1.5 flex flex-wrap gap-2">
+          {PERSONALITY_TAGS.map((t) => (
+            <button
+              key={t.key}
+              type="button"
+              onClick={() => setTags((prev) => (prev.includes(t.key) ? prev.filter((k) => k !== t.key) : [...prev, t.key]))}
+              className={`rounded-full px-3 py-1.5 text-xs font-bold transition ${
+                tags.includes(t.key) ? "bg-mint text-white" : "border-2 border-black/10 bg-white text-ink"
+              }`}
+            >
+              {t.emoji} {t.label}
+            </button>
+          ))}
+        </div>
+      </div>
 
       <button type="button" disabled={isPending || !name.trim()} onClick={submit} className="btn-primary self-start">
         {isPending ? "Guardando..." : "Guardar receta"}

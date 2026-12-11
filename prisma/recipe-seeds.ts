@@ -1,5 +1,6 @@
 export type RecipeSeed = {
   name: string;
+  tags: string[];
   mealType: "desayuno" | "comida" | "cena" | "snack";
   servings: number;
   instructions: string;
@@ -12,6 +13,7 @@ export type RecipeSeed = {
 export const RECIPE_SEEDS: RecipeSeed[] = [
   {
     name: "Huevos a la mexicana",
+    tags: ["rapido", "tradicional"],
     mealType: "desayuno",
     servings: 4,
     instructions: "Acitrona cebolla y chile, agrega jitomate picado, deja sazonar y añade huevo batido. Cocina revolviendo. Sirve con tortillas.",
@@ -25,6 +27,7 @@ export const RECIPE_SEEDS: RecipeSeed[] = [
   },
   {
     name: "Chilaquiles verdes",
+    tags: ["tradicional", "picante"],
     mealType: "desayuno",
     servings: 4,
     instructions: "Fríe totopos, baña en salsa verde caliente, sirve con crema, queso fresco y cebolla.",
@@ -37,6 +40,7 @@ export const RECIPE_SEEDS: RecipeSeed[] = [
   },
   {
     name: "Hot cakes",
+    tags: ["dulce", "rapido"],
     mealType: "desayuno",
     servings: 4,
     instructions: "Mezcla harina, huevo y leche hasta tener una pasta tersa. Cocina en sartén con poca mantequilla.",
@@ -49,6 +53,7 @@ export const RECIPE_SEEDS: RecipeSeed[] = [
   },
   {
     name: "Licuado de plátano y avena",
+    tags: ["saludable", "rapido"],
     mealType: "desayuno",
     servings: 2,
     instructions: "Licúa plátano, leche y avena hasta que quede tersa.",
@@ -60,6 +65,7 @@ export const RECIPE_SEEDS: RecipeSeed[] = [
   },
   {
     name: "Quesadillas de queso",
+    tags: ["rapido", "vegetariano"],
     mealType: "desayuno",
     servings: 2,
     instructions: "Rellena tortillas con queso y calienta en comal hasta que gratine.",
@@ -70,6 +76,7 @@ export const RECIPE_SEEDS: RecipeSeed[] = [
   },
   {
     name: "Arroz con pollo",
+    tags: ["tradicional", "reconfortante"],
     mealType: "comida",
     servings: 4,
     instructions: "Dora el pollo, retira. Sofríe el arroz, agrega verduras y caldo, regresa el pollo y cocina tapado hasta que el arroz esté suave.",
@@ -84,6 +91,7 @@ export const RECIPE_SEEDS: RecipeSeed[] = [
   },
   {
     name: "Sopa de fideo",
+    tags: ["rapido", "reconfortante"],
     mealType: "comida",
     servings: 4,
     instructions: "Fríe el fideo hasta dorar, agrega caldillo de jitomate licuado con cebolla y ajo, deja hervir hasta que el fideo esté suave.",
@@ -96,6 +104,7 @@ export const RECIPE_SEEDS: RecipeSeed[] = [
   },
   {
     name: "Frijoles de la olla",
+    tags: ["tradicional", "economico", "vegetariano"],
     mealType: "comida",
     servings: 6,
     instructions: "Cocina los frijoles con cebolla y ajo hasta que estén suaves. Sazona al final.",
@@ -107,6 +116,7 @@ export const RECIPE_SEEDS: RecipeSeed[] = [
   },
   {
     name: "Tacos de picadillo",
+    tags: ["tradicional", "para_compartir"],
     mealType: "comida",
     servings: 4,
     instructions: "Sofríe carne molida con papa y zanahoria picadas en cubitos hasta cocer. Sirve en tortillas.",
@@ -119,6 +129,7 @@ export const RECIPE_SEEDS: RecipeSeed[] = [
   },
   {
     name: "Pollo guisado",
+    tags: ["tradicional", "reconfortante"],
     mealType: "comida",
     servings: 4,
     instructions: "Sella el pollo, retira. Sofríe cebolla y jitomate, regresa el pollo y cocina tapado hasta que esté suave.",
@@ -130,6 +141,7 @@ export const RECIPE_SEEDS: RecipeSeed[] = [
   },
   {
     name: "Enchiladas rojas",
+    tags: ["tradicional", "picante"],
     mealType: "comida",
     servings: 4,
     instructions: "Pasa las tortillas por salsa roja, rellena con pollo deshebrado, enrolla y baña con más salsa. Sirve con crema y queso.",
@@ -143,6 +155,7 @@ export const RECIPE_SEEDS: RecipeSeed[] = [
   },
   {
     name: "Espagueti a la mexicana",
+    tags: ["picante", "para_compartir"],
     mealType: "comida",
     servings: 4,
     instructions: "Cuece el espagueti. Aparte, licúa jitomate con cebolla, sofríe y agrega el espagueti con un poco de crema.",
@@ -154,6 +167,7 @@ export const RECIPE_SEEDS: RecipeSeed[] = [
   },
   {
     name: "Ensalada de atún",
+    tags: ["saludable", "rapido"],
     mealType: "comida",
     servings: 2,
     instructions: "Mezcla atún escurrido con jitomate y cebolla picados, sazona con limón y sal.",
@@ -165,6 +179,7 @@ export const RECIPE_SEEDS: RecipeSeed[] = [
   },
   {
     name: "Molletes",
+    tags: ["rapido", "economico"],
     mealType: "cena",
     servings: 2,
     instructions: "Abre el bolillo, unta frijol, cubre con queso y gratina al horno. Sirve con pico de gallo.",
@@ -176,6 +191,7 @@ export const RECIPE_SEEDS: RecipeSeed[] = [
   },
   {
     name: "Sincronizadas",
+    tags: ["rapido", "economico"],
     mealType: "cena",
     servings: 2,
     instructions: "Rellena tortillas de harina con jamón y queso, calienta en comal hasta gratinar.",
@@ -187,6 +203,7 @@ export const RECIPE_SEEDS: RecipeSeed[] = [
   },
   {
     name: "Sopa de verduras",
+    tags: ["saludable", "vegetariano"],
     mealType: "cena",
     servings: 4,
     instructions: "Cuece todas las verduras picadas en caldo hasta que estén suaves. Sazona al gusto.",
@@ -198,6 +215,7 @@ export const RECIPE_SEEDS: RecipeSeed[] = [
   },
   {
     name: "Torta de jamón",
+    tags: ["rapido", "economico"],
     mealType: "cena",
     servings: 1,
     instructions: "Rellena el bolillo con jamón, queso y aguacate.",
@@ -210,6 +228,7 @@ export const RECIPE_SEEDS: RecipeSeed[] = [
   },
   {
     name: "Fruta picada con chile",
+    tags: ["saludable", "picante", "rapido"],
     mealType: "snack",
     servings: 2,
     instructions: "Corta la fruta en cubos, agrega limón y chile piquín al gusto.",
@@ -220,6 +239,7 @@ export const RECIPE_SEEDS: RecipeSeed[] = [
   },
   {
     name: "Palomitas caseras",
+    tags: ["rapido", "economico"],
     mealType: "snack",
     servings: 4,
     instructions: "Calienta aceite en una olla tapada, agrega el maíz palomero y mueve hasta que reviente todo.",
@@ -230,6 +250,7 @@ export const RECIPE_SEEDS: RecipeSeed[] = [
   },
   {
     name: "Yogurt con granola",
+    tags: ["saludable", "rapido"],
     mealType: "snack",
     servings: 1,
     instructions: "Sirve el yogurt en un tazón y agrega granola y miel al gusto.",

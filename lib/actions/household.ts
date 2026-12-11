@@ -10,7 +10,14 @@ export type HouseholdInfo = {
   name: string;
   inviteCode: string;
   createdBy: string;
-  members: { id: string; name: string | null; email: string }[];
+  members: {
+    id: string;
+    name: string | null;
+    email: string;
+    profileColor: string;
+    profileSlug: string;
+    personalityTags: string[];
+  }[];
 };
 
 export async function getHousehold(): Promise<HouseholdInfo | null> {
@@ -20,7 +27,12 @@ export async function getHousehold(): Promise<HouseholdInfo | null> {
 
   const household = await prisma.household.findUnique({
     where: { id: user.householdId },
-    include: { members: { select: { id: true, name: true, email: true }, orderBy: { createdAt: "asc" } } },
+    include: {
+      members: {
+        select: { id: true, name: true, email: true, profileColor: true, profileSlug: true, personalityTags: true },
+        orderBy: { createdAt: "asc" },
+      },
+    },
   });
   if (!household) return null;
 

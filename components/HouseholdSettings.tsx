@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState, useState, useTransition } from "react";
 import {
   createHousehold,
@@ -9,6 +10,8 @@ import {
   removeMember,
   type HouseholdInfo,
 } from "@/lib/actions/household";
+import { personalityTagEmoji, personalityTagLabel } from "@/lib/personality-tags";
+import Avatar from "./Avatar";
 
 type FormState = { error: string } | { success: true } | null;
 
@@ -143,12 +146,20 @@ function HasHousehold({ household, currentUserId }: { household: HouseholdInfo; 
             key={m.id}
             className="flex items-center justify-between gap-3 rounded-2xl bg-black/[0.03] px-4 py-2 text-sm"
           >
-            <span className="font-bold">
-              {m.name ?? m.email}
-              {m.id === household.createdBy && (
-                <span className="ml-2 text-xs font-normal text-ink-soft">(creó la cuenta)</span>
-              )}
-            </span>
+            <Link href={`/perfil/${m.profileSlug}`} className="flex items-center gap-2">
+              <Avatar name={m.name} email={m.email} color={m.profileColor} size="sm" />
+              <span className="font-bold">
+                {m.name ?? m.email}
+                {m.id === household.createdBy && (
+                  <span className="ml-2 text-xs font-normal text-ink-soft">(creó la cuenta)</span>
+                )}
+                {m.personalityTags[0] && (
+                  <span className="ml-2 text-xs font-normal text-ink-soft">
+                    {personalityTagEmoji(m.personalityTags[0])} {personalityTagLabel(m.personalityTags[0])}
+                  </span>
+                )}
+              </span>
+            </Link>
             {isCreator && m.id !== currentUserId && (
               <button
                 type="button"

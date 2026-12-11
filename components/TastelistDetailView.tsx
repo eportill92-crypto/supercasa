@@ -2,6 +2,8 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
+import Avatar from "./Avatar";
 import {
   updateTastelistDetails,
   setTastelistVisibility,
@@ -62,10 +64,11 @@ export default function TastelistDetailView({
         <div className="flex-1">
           <h1 className="font-logo text-3xl font-bold">{detail.name}</h1>
           {detail.description && <p className="mt-1 text-sm text-ink-soft">{detail.description}</p>}
-          <p className="mt-1 text-xs font-bold text-ink-soft">
+          <Link href={`/perfil/${detail.authorProfileSlug}`} className="mt-1 flex items-center gap-1.5 text-xs font-bold text-ink-soft">
+            <Avatar name={detail.authorName} email="" color={detail.authorProfileColor} size="xs" />
             de {detail.authorName} · {detail.items.length} receta{detail.items.length === 1 ? "" : "s"}
             {detail.followerCount > 0 && ` · ${detail.followerCount} siguiendo`}
-          </p>
+          </Link>
           <span className="badge-grape mt-2 inline-block">{VISIBILITY_LABELS[detail.visibility]}</span>
         </div>
 

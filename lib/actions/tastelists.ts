@@ -83,7 +83,7 @@ export async function getTastelistDetail(slug: string) {
   const tastelist = await prisma.tastelist.findUnique({
     where: { shareSlug: slug },
     include: {
-      user: { select: { id: true, name: true, email: true } },
+      user: { select: { id: true, name: true, email: true, profileSlug: true, profileColor: true } },
       items: {
         orderBy: { position: "asc" },
         include: { recipe: { include: { recipeCategory: true } } },
@@ -108,6 +108,8 @@ export async function getTastelistDetail(slug: string) {
     shareSlug: tastelist.shareSlug,
     authorId: tastelist.user.id,
     authorName: tastelist.user.name ?? tastelist.user.email.split("@")[0],
+    authorProfileSlug: tastelist.user.profileSlug,
+    authorProfileColor: tastelist.user.profileColor,
     followerCount: tastelist._count.followers,
     isOwner,
     isFollowing,

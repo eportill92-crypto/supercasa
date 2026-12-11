@@ -73,9 +73,10 @@ async function seedRecipes(recipeCategoryByName: Map<string, string>) {
       where: { name: recipe.name, source: "seed" },
     });
     if (existing) {
-      if (recipeCategoryId && !existing.recipeCategoryId) {
-        await prisma.recipe.update({ where: { id: existing.id }, data: { recipeCategoryId } });
-      }
+      const data: { recipeCategoryId?: string; tags?: string[] } = {};
+      if (recipeCategoryId && !existing.recipeCategoryId) data.recipeCategoryId = recipeCategoryId;
+      if (existing.tags.length === 0 && recipe.tags.length > 0) data.tags = recipe.tags;
+      if (Object.keys(data).length > 0) await prisma.recipe.update({ where: { id: existing.id }, data });
       continue;
     }
 
@@ -83,6 +84,7 @@ async function seedRecipes(recipeCategoryByName: Map<string, string>) {
       data: {
         userId: null,
         name: recipe.name,
+        tags: recipe.tags,
         source: "seed",
         mealType: recipe.mealType,
         servings: recipe.servings,

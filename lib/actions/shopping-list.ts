@@ -57,6 +57,7 @@ export type ShoppingListRowWithCategory = ShoppingListRow & {
   categoryEmoji: string;
   addedByName: string | null;
   addedByEmail: string | null;
+  addedByProfileColor: string | null;
 };
 
 // La lista calculada, con la categoría de cada producto pegada y ordenada por categoría —
@@ -74,7 +75,10 @@ export async function computeShoppingListWithCategory(): Promise<ShoppingListRow
   // pueden venir de varias comidas o de un pedido pasado, sin una sola persona a quién atribuir).
   const authorIds = [...new Set(rows.map((r) => r.addedByUserId).filter((id): id is string => !!id))];
   const authors = authorIds.length
-    ? await prisma.user.findMany({ where: { id: { in: authorIds } }, select: { id: true, name: true, email: true } })
+    ? await prisma.user.findMany({
+        where: { id: { in: authorIds } },
+        select: { id: true, name: true, email: true, profileColor: true },
+      })
     : [];
   const authorById = new Map(authors.map((a) => [a.id, a]));
 
@@ -88,6 +92,7 @@ export async function computeShoppingListWithCategory(): Promise<ShoppingListRow
       categoryEmoji: product?.productCategory?.emoji ?? "🏷️",
       addedByName: author?.name ?? null,
       addedByEmail: author?.email ?? null,
+      addedByProfileColor: author?.profileColor ?? null,
     };
   });
 
@@ -123,7 +128,7 @@ export async function listManualShoppingItems() {
   const scope = await requireScope();
   const items = await prisma.shoppingListItem.findMany({
     where: { ...scopeFilter(scope), fulfilled: false },
-    include: { product: true, user: { select: { name: true, email: true } } },
+    include: { product: true, user: { select: { name: true, email: true, profileColor: true } } },
     orderBy: { addedAt: "asc" },
   });
 
@@ -169,7 +174,7 @@ export async function mergeDuplicateShoppingItems(productId: string) {
 }
 
 export type ShoppingListMemberSummary = {
-  members: { userId: string; name: string | null; email: string; manualCount: number }[];
+  members: { userId: string; name: string | null; email: string; profileColor: string; manualCount: number }[];
   automaticCount: number;
 };
 
@@ -181,16 +186,26 @@ export async function getShoppingListMemberSummary(): Promise<ShoppingListMember
   const [manualItems, rows] = await Promise.all([
     prisma.shoppingListItem.findMany({
       where: { ...scopeFilter(scope), fulfilled: false },
-      include: { user: { select: { id: true, name: true, email: true } } },
+      include: { user: { select: { id: true, name: true, email: true, profileColor: true } } },
     }),
     computeShoppingListForScope(scope),
   ]);
 
-  const byUser = new Map<string, { userId: string; name: string | null; email: string; manualCount: number }>();
+  const byUser = new Map<
+    string,
+    { userId: string; name: string | null; email: string; profileColor: string; manualCount: number }
+  >();
   for (const item of manualItems) {
     const existing = byUser.get(item.userId);
     if (existing) existing.manualCount += 1;
-    else byUser.set(item.userId, { userId: item.userId, name: item.user.name, email: item.user.email, manualCount: 1 });
+    else
+      byUser.set(item.userId, {
+        userId: item.userId,
+        name: item.user.name,
+        email: item.user.email,
+        profileColor: item.user.profileColor,
+        manualCount: 1,
+      });
   }
 
   const automaticCount = rows.filter((r) => r.reason !== "agregado_manual").length;

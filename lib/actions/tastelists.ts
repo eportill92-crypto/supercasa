@@ -41,7 +41,12 @@ export async function listMyTastelists() {
     prisma.tastelistFollow.findMany({
       where: { userId },
       include: {
-        tastelist: { include: { user: { select: { name: true, email: true } }, _count: { select: { items: true } } } },
+        tastelist: {
+          include: {
+            user: { select: { name: true, email: true, profileSlug: true, profileColor: true } },
+            _count: { select: { items: true } },
+          },
+        },
       },
       orderBy: { followedAt: "desc" },
     }),

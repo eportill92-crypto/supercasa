@@ -14,3 +14,10 @@ export function addDays(date: Date, days: number): Date {
   d.setUTCDate(d.getUTCDate() + days);
   return d;
 }
+
+// "Hoy" normalizado a medianoche UTC, para comparar contra fechas de días (que también viven
+// en UTC, ver getMonday/addDays) sin que la hora del día estorbe la comparación.
+export function today(): Date {
+  const now = new Date();
+  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+}

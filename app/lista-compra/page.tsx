@@ -149,7 +149,7 @@ export default async function ListaCompraPage() {
                     <div key={item.id} className="flex items-center justify-between py-2 text-sm">
                       <span className="flex items-center gap-2">
                         {item.product.name} × {item.quantity} {item.product.unit}
-                        {household && <Avatar name={item.user.name} email={item.user.email} size="xs" />}
+                        {household && <Avatar name={item.user.name} email={item.user.email} color={item.user.profileColor} size="xs" />}
                       </span>
                       <form action={removeManualShoppingItem}>
                         <input type="hidden" name="id" value={item.id} />

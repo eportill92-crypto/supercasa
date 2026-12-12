@@ -2,7 +2,7 @@ export const dynamic = "force-dynamic";
 
 import Link from "next/link";
 import { getWeekMealPlan, getWeekPantryBasics } from "@/lib/actions/meal-plan";
-import { getMonday, addDays, MEAL_TYPES } from "@/lib/date-utils";
+import { getMonday, addDays, today, MEAL_TYPES } from "@/lib/date-utils";
 import { listAllRecipes } from "@/lib/actions/recipes";
 import { listRecipeCategories } from "@/lib/actions/categories";
 import { getHousehold } from "@/lib/actions/household";
@@ -27,7 +27,16 @@ export default async function MenuSemanalPage({
   const weekDays = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i));
   const weekEnd = addDays(weekStart, 6);
   const view = params.view === "dia" ? "dia" : "semana";
-  const selectedDay = params.day ? new Date(`${params.day}T00:00:00.000Z`) : weekDays[0];
+  // Sin ?day= (al entrar normal), mostramos hoy si la semana en pantalla es la actual —
+  // antes siempre caía en lunes, aunque fuera miércoles. Si navegaste a otra semana (Anterior/
+  // Siguiente) sin elegir día, hoy no cae ahí, así que se queda en el primer día de esa semana.
+  const todayDate = today();
+  const isCurrentWeek = isoDate(todayDate) >= isoDate(weekStart) && isoDate(todayDate) <= isoDate(weekEnd);
+  const selectedDay = params.day
+    ? new Date(`${params.day}T00:00:00.000Z`)
+    : isCurrentWeek
+      ? todayDate
+      : weekDays[0];
 
   const [entries, recipes, recipeCategories, pantryBasics, household] = await Promise.all([
     getWeekMealPlan(weekStart),

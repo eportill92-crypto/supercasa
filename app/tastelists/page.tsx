@@ -3,6 +3,7 @@ export const dynamic = "force-dynamic";
 import Link from "next/link";
 import { listMyTastelists, createTastelist } from "@/lib/actions/tastelists";
 import TastelistCover from "@/components/TastelistCover";
+import Avatar from "@/components/Avatar";
 
 export default async function TastelistsPage() {
   const { owned, following } = await listMyTastelists();
@@ -60,17 +61,19 @@ export default async function TastelistsPage() {
           <h2 className="mb-3 text-xs font-extrabold uppercase tracking-wide text-ink-soft">Que sigo</h2>
           <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
             {following.map((t) => (
-              <Link
-                key={t.id}
-                href={`/tastelists/${t.shareSlug}`}
-                className="card flex flex-col items-start gap-2 !p-4 transition hover:-translate-y-0.5"
-              >
-                <TastelistCover emoji={t.coverEmoji} color={t.coverColor} />
-                <span className="font-bold text-ink">{t.name}</span>
-                <span className="text-xs text-ink-soft">
-                  {t._count.items} receta{t._count.items === 1 ? "" : "s"} · {t.user.name ?? t.user.email.split("@")[0]}
-                </span>
-              </Link>
+              <div key={t.id} className="card flex flex-col items-start gap-2 !p-4">
+                <Link href={`/tastelists/${t.shareSlug}`} className="flex flex-col items-start gap-2 transition hover:-translate-y-0.5">
+                  <TastelistCover emoji={t.coverEmoji} color={t.coverColor} />
+                  <span className="font-bold text-ink">{t.name}</span>
+                  <span className="text-xs text-ink-soft">
+                    {t._count.items} receta{t._count.items === 1 ? "" : "s"}
+                  </span>
+                </Link>
+                <Link href={`/perfil/${t.user.profileSlug}`} className="flex items-center gap-1.5 text-xs font-bold text-ink-soft">
+                  <Avatar name={t.user.name} email={t.user.email} color={t.user.profileColor} size="xs" />
+                  {t.user.name ?? t.user.email.split("@")[0]}
+                </Link>
+              </div>
             ))}
           </div>
         </section>

@@ -12,7 +12,7 @@ export async function getWeekMealPlan(weekStart: Date) {
   const weekEnd = addDays(weekStart, 7);
   const entries = await prisma.mealPlanEntry.findMany({
     where: { ...scopeFilter(scope), date: { gte: weekStart, lt: weekEnd } },
-    include: { recipe: true, user: { select: { name: true, email: true } } },
+    include: { recipe: true, user: { select: { name: true, email: true, profileColor: true } } },
   });
   return entries;
 }

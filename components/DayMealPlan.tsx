@@ -14,7 +14,7 @@ type Entry = {
   servings: number;
   prepared: boolean;
   recipe: { name: string };
-  user: { name: string | null; email: string };
+  user: { name: string | null; email: string; profileColor: string };
 };
 
 const MEAL_LABELS: Record<MealType, string> = {
@@ -117,7 +117,9 @@ export default function DayMealPlan({
                   <div key={entry.id} className="flex flex-wrap items-center gap-2">
                     <span className="break-words text-sm font-bold">{entry.recipe.name}</span>
                     <span className="text-xs text-ink-soft">{entry.servings} 👤</span>
-                    {showAttribution && <Avatar name={entry.user.name} email={entry.user.email} size="xs" />}
+                    {showAttribution && (
+                      <Avatar name={entry.user.name} email={entry.user.email} color={entry.user.profileColor} size="xs" />
+                    )}
                     {entry.prepared ? (
                       <span className="badge-mint">✔ Preparada</span>
                     ) : (

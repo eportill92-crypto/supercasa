@@ -14,7 +14,7 @@ type Entry = {
   servings: number;
   prepared: boolean;
   recipe: { name: string };
-  user: { name: string | null; email: string };
+  user: { name: string | null; email: string; profileColor: string };
 };
 
 const MEAL_LABELS: Record<MealType, string> = {
@@ -144,7 +144,7 @@ export default function MealPlanGrid({
                               <span className="break-words text-xs font-bold text-ink">{entry.recipe.name}</span>
                               <span className="text-xs text-ink-soft">{entry.servings} porciones</span>
                               {showAttribution && (
-                                <Avatar name={entry.user.name} email={entry.user.email} size="xs" />
+                                <Avatar name={entry.user.name} email={entry.user.email} color={entry.user.profileColor} size="xs" />
                               )}
                               {entry.prepared ? (
                                 <span className="badge-mint w-fit">✔ Preparada</span>

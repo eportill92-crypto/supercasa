@@ -96,7 +96,7 @@ export default function ShoppingListActions({
                       <>
                         <span className="badge-grape">Agregado a mano</span>
                         {hasHousehold && row.addedByEmail && (
-                          <Avatar name={row.addedByName} email={row.addedByEmail} size="xs" />
+                          <Avatar name={row.addedByName} email={row.addedByEmail} color={row.addedByProfileColor ?? undefined} size="xs" />
                         )}
                       </>
                     )}
@@ -177,7 +177,7 @@ export default function ShoppingListActions({
               <div className="mt-2 flex flex-col gap-1.5">
                 {memberSummary.members.map((m) => (
                   <div key={m.userId} className="flex items-center gap-2 text-xs">
-                    <Avatar name={m.name} email={m.email} size="xs" />
+                    <Avatar name={m.name} email={m.email} color={m.profileColor} size="xs" />
                     <span className="flex-1">{m.name ?? m.email}</span>
                     <span className="font-bold text-ink-soft">{m.manualCount}</span>
                   </div>

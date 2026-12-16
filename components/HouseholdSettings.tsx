@@ -24,6 +24,32 @@ const TYPE_LABEL: Record<HouseholdType, string> = {
   otro: "Otro",
 };
 
+const TYPE_ICON_PATH: Record<HouseholdType, string> = {
+  familia: "M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm0 2c-3 0-6 1.5-6 4v2h12v-2c0-2.5-3-4-6-4Zm7-7.5a3 3 0 0 1 0 5.9M19.5 20H21v-2c0-2-1.6-3.5-3.8-3.9",
+  roommies: "M4 11.5 12 4l8 7.5M6 10v9a1 1 0 0 0 1 1h3v-6h4v6h3a1 1 0 0 0 1-1v-9",
+  pareja:
+    "M12 20s-7-4.35-9.5-8.5C.9 9.2 2.6 6 5.8 6 7.6 6 9.1 7 10 8.4 10.9 7 12.4 6 14.2 6c3.2 0 4.9 3.2 3.3 6.5C19.5 15.65 12 20 12 20Z",
+  otro: "M12 0c.6 4.6 2 7.4 5 9-3 1.6-4.4 4.4-5 9-.6-4.6-2-7.4-5-9 3-1.6 4.4-4.4 5-9Z",
+};
+
+function TypeIcon({ type, className }: { type: HouseholdType; className?: string }) {
+  return (
+    <svg
+      width="20"
+      height="20"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+    >
+      <path d={TYPE_ICON_PATH[type]} />
+    </svg>
+  );
+}
+
 export default function HouseholdSettings({
   household,
   currentUserId,
@@ -50,13 +76,14 @@ function NoHousehold() {
       <form action={createFormAction} className="flex flex-col gap-2 rounded-2xl bg-black/[0.03] p-4">
         <label className="text-xs font-bold text-ink-soft">Crear una cuenta familiar</label>
         <input name="name" placeholder="Ej. Casa Pérez" className="input" />
-        <div className="flex flex-wrap gap-1.5">
+        <div className="grid grid-cols-2 gap-2">
           {HOUSEHOLD_TYPES.map((t, i) => (
             <label
               key={t}
-              className="flex items-center gap-1.5 rounded-full border-2 border-black/10 px-3 py-1.5 text-xs font-bold has-[:checked]:border-brand has-[:checked]:bg-brand-light/40"
+              className="flex flex-col items-center gap-1.5 rounded-2xl border-2 border-black/10 bg-white px-2 py-3 text-xs font-bold text-ink has-[:checked]:border-ink has-[:checked]:bg-ink has-[:checked]:text-white"
             >
-              <input type="radio" name="type" value={t} defaultChecked={i === 0} className="h-3 w-3 accent-brand" />
+              <input type="radio" name="type" value={t} defaultChecked={i === 0} className="sr-only" />
+              <TypeIcon type={t} />
               {TYPE_LABEL[t]}
             </label>
           ))}
@@ -142,18 +169,19 @@ function HasHousehold({ household, currentUserId }: { household: HouseholdInfo; 
       </form>
 
       <div className="flex flex-col gap-1.5">
-        <p className="text-xs font-bold text-ink-soft">Tipo de cuenta</p>
-        <div className="flex flex-wrap gap-1.5">
+        <p className="text-xs font-bold text-ink-soft">¿Qué tipo de hogar es?</p>
+        <div className="grid grid-cols-2 gap-2 sm:w-fit sm:grid-cols-4">
           {HOUSEHOLD_TYPES.map((t) => (
             <button
               key={t}
               type="button"
               disabled={!isCreator || isSettingType}
               onClick={() => handleSetType(t)}
-              className={`rounded-full border-2 px-3 py-1.5 text-xs font-bold disabled:opacity-60 ${
-                household.type === t ? "border-brand bg-brand-light/40" : "border-black/10"
+              className={`flex flex-col items-center gap-1.5 rounded-2xl border-2 px-2 py-3 text-xs font-bold disabled:opacity-60 ${
+                household.type === t ? "border-ink bg-ink text-white" : "border-black/10 bg-white text-ink"
               }`}
             >
+              <TypeIcon type={t} />
               {TYPE_LABEL[t]}
             </button>
           ))}
@@ -169,15 +197,15 @@ function HasHousehold({ household, currentUserId }: { household: HouseholdInfo; 
         {typeError && <p className="text-sm font-semibold text-berry-text">{typeError}</p>}
       </div>
 
-      <div className="flex items-center justify-between gap-3 rounded-2xl bg-black/[0.03] px-4 py-3">
+      <div className="flex flex-col gap-3 rounded-2xl p-4" style={{ background: "#2a1422" }}>
         <div>
-          <p className="text-xs font-bold text-ink-soft">Código de invitación</p>
-          <p className="font-mono text-sm font-bold">{household.inviteCode}</p>
+          <p className="text-xs font-bold text-white/60">Invita a alguien</p>
+          <p className="break-all font-mono text-lg font-bold text-white">{household.inviteCode}</p>
         </div>
         <div className="flex shrink-0 gap-2">
           <button
             type="button"
-            className="btn-secondary"
+            className="flex-1 rounded-full bg-brand px-4 py-2.5 text-sm font-bold text-white transition hover:bg-brand-dark"
             onClick={async () => {
               await navigator.clipboard.writeText(household.inviteCode);
               setCopied("code");
@@ -188,14 +216,14 @@ function HasHousehold({ household, currentUserId }: { household: HouseholdInfo; 
           </button>
           <button
             type="button"
-            className="btn-secondary"
+            className="flex-1 rounded-full bg-white px-4 py-2.5 text-sm font-bold text-ink"
             onClick={async () => {
               await navigator.clipboard.writeText(`${window.location.origin}/unirse?code=${household.inviteCode}`);
               setCopied("link");
               setTimeout(() => setCopied(null), 1500);
             }}
           >
-            {copied === "link" ? "Copiado" : "Copiar link"}
+            {copied === "link" ? "Copiado" : "Compartir link"}
           </button>
         </div>
       </div>

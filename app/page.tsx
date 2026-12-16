@@ -55,21 +55,17 @@ export default async function Home() {
   return (
     <div className="flex flex-col gap-8">
       <div>
-        <div className="flex flex-wrap items-center gap-2">
-          <h1 className="font-logo text-3xl font-bold">Hola{firstName ? `, ${firstName}` : ""}</h1>
-          {isShared && household && (
-            <Link
-              href="/familia"
-              className="flex items-center gap-1.5 rounded-full bg-ink/5 px-3 py-1 text-xs font-bold text-ink-soft"
-            >
-              <Icon name="users" className="h-3.5 w-3.5" />
-              {household.name} · {household.members.length} integrantes
-            </Link>
-          )}
-        </div>
-        <p className="mt-1 text-sm text-ink-soft">
-          {new Date().toLocaleDateString("es-MX", { dateStyle: "long" })} · ¿Qué quieres hacer hoy?
-        </p>
+        <h1 className="font-logo text-3xl font-bold">Hola{firstName ? `, ${firstName}` : ""}</h1>
+        <p className="mt-1 text-sm text-ink-soft">¿Qué {isShared ? "quieren" : "quieres"} hacer hoy?</p>
+        {isShared && household && (
+          <Link
+            href="/familia"
+            className="mt-3 flex w-fit items-center gap-1.5 rounded-full bg-brand-light px-3 py-1.5 text-xs font-bold text-brand-text"
+          >
+            <Icon name="users" className="h-3.5 w-3.5" />
+            {household.members.length} integrantes
+          </Link>
+        )}
       </div>
 
       {!readyToAutomate && (
@@ -115,73 +111,80 @@ export default async function Home() {
       {/* Las 3 opciones principales de inicio: pedir el súper, planear la semana y el
           recetario — sin despensa/inventario (difícil de mantener al día, se quitó). */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <Link
+        <HomeHeroCard
           href="/lista-compra"
-          className="flex flex-col rounded-3xl p-6 text-white shadow-lg transition hover:-translate-y-0.5"
-          style={{ background: "linear-gradient(135deg,#2a1422 0%,#2a1422 100%)" }}
-        >
-          <div className="flex items-center justify-between">
-            <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-white/15">
-              <Icon name="cart" className="h-5 w-5" />
-            </span>
-            {shoppingList.length > 0 && (
-              <span className="rounded-full bg-white/20 px-3 py-1 text-xs font-bold">
-                {shoppingList.length} en tu lista
-              </span>
-            )}
-          </div>
-          <div className="mt-3 font-logo text-xl font-bold">{isShared ? "Pedir nuestro súper" : "Pedir el súper"}</div>
-          <p className="mt-1 flex-1 text-sm opacity-90">
-            Arma {isShared ? "el pedido de la casa" : "tu pedido"} con tu lista, tu semana planeada y tu último pedido.
-          </p>
-          <div className="mt-4 flex items-center gap-1.5 text-sm font-bold">
-            Empezar <span aria-hidden>→</span>
-          </div>
-        </Link>
+          background="#2a1422"
+          icon={<Icon name="cart" className="h-5 w-5" />}
+          pill={shoppingList.length > 0 ? `${shoppingList.length} en tu lista` : undefined}
+          title={isShared ? "Pedir nuestro súper" : "Pedir el súper"}
+          copy={`Arma ${isShared ? "el pedido de la casa" : "tu pedido"} con tu lista, tu semana planeada y tu último pedido.`}
+        />
 
-        <Link
+        <HomeHeroCard
           href="/menu-semanal"
-          className="flex flex-col rounded-3xl p-6 text-white shadow-lg transition hover:-translate-y-0.5"
-          style={{ background: "linear-gradient(135deg,#8a4fe8 0%,#8a4fe8 100%)" }}
-        >
-          <div className="flex items-center justify-between">
-            <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-white/15">
-              <Icon name="calendar" className="h-5 w-5" />
-            </span>
-            <span className="rounded-full bg-white/20 px-3 py-1 text-xs font-bold">
-              {daysPlanned} de 7 días listos
-            </span>
-          </div>
-          <div className="mt-3 font-logo text-xl font-bold">{isShared ? "Planear la semana" : "Planear tu semana"}</div>
-          <p className="mt-1 flex-1 text-sm opacity-90">
-            Desayuno, comida, cena y snacks: generamos la lista de compra sola.
-          </p>
-          <div className="mt-4 flex items-center gap-1.5 text-sm font-bold">
-            Empezar <span aria-hidden>→</span>
-          </div>
-        </Link>
+          background="#8a4fe8"
+          icon={<Icon name="calendar" className="h-5 w-5" />}
+          pill={`${daysPlanned} de 7 días listos`}
+          title={isShared ? "Planear la semana" : "Planear tu semana"}
+          copy="Desayuno, comida, cena y snacks: generamos la lista de compra sola."
+        />
 
-        <Link
+        <HomeHeroCard
           href="/recetas"
-          className="flex flex-col rounded-3xl p-6 text-white shadow-lg transition hover:-translate-y-0.5"
-          style={{ background: "linear-gradient(135deg,#5b2366 0%,#5b2366 100%)" }}
-        >
-          <div className="flex items-center justify-between">
-            <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-white/15">
-              <Icon name="book" className="h-5 w-5" />
-            </span>
-          </div>
-          <div className="mt-3 font-logo text-xl font-bold">Recetario</div>
-          <p className="mt-1 flex-1 text-sm opacity-90">
-            Tus recetas de siempre, o súbelas por foto, PDF o link y las leemos por ti.
-          </p>
-          <div className="mt-4 flex items-center gap-1.5 text-sm font-bold">
-            Empezar <span aria-hidden>→</span>
-          </div>
-        </Link>
+          background="#5b2366"
+          icon={<Icon name="book" className="h-5 w-5" />}
+          title="Recetario"
+          copy="Tus recetas de siempre, o súbelas por foto, PDF o link y las leemos por ti."
+        />
       </div>
 
       <RecurrenceReminders rows={recurrenceReminders} viewListHref="/lista-compra" />
     </div>
+  );
+}
+
+// Tarjeta grande de Inicio (Pedir el súper / Planear la semana / Recetario): ícono en círculo,
+// pill de estado arriba a la derecha y un destello decorativo en la esquina, como en las
+// pantallas de referencia del PDF de rediseño.
+function HomeHeroCard({
+  href,
+  background,
+  icon,
+  pill,
+  title,
+  copy,
+}: {
+  href: string;
+  background: string;
+  icon: React.ReactNode;
+  pill?: string;
+  title: string;
+  copy: string;
+}) {
+  return (
+    <Link
+      href={href}
+      className="relative flex flex-col overflow-hidden rounded-3xl p-6 text-white shadow-lg transition hover:-translate-y-0.5"
+      style={{ background }}
+    >
+      <svg
+        width="96"
+        height="96"
+        viewBox="0 0 24 24"
+        fill="currentColor"
+        className="pointer-events-none absolute -bottom-3 -right-3 text-white/10"
+      >
+        <path d="M12 0c.6 4.6 2 7.4 5 9-3 1.6-4.4 4.4-5 9-.6-4.6-2-7.4-5-9 3-1.6 4.4-4.4 5-9Z" />
+      </svg>
+      <div className="relative flex items-center justify-between">
+        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-white/15">{icon}</span>
+        {pill && <span className="rounded-full bg-white/20 px-3 py-1 text-xs font-bold">{pill}</span>}
+      </div>
+      <div className="relative mt-4 font-logo text-2xl font-bold leading-tight">{title}</div>
+      <p className="relative mt-1 flex-1 text-sm opacity-90">{copy}</p>
+      <div className="relative mt-4 flex items-center gap-1.5 text-sm font-bold">
+        Empezar <span aria-hidden>→</span>
+      </div>
+    </Link>
   );
 }

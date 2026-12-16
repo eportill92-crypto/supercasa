@@ -44,6 +44,10 @@ function isoDate(d: Date) {
   return d.toISOString().slice(0, 10);
 }
 
+function lightBg(hex: string) {
+  return `${hex}22`;
+}
+
 type FormTarget = { mode: "add"; key: string; date: Date; mealType: MealType } | { mode: "edit"; key: string; entry: Entry };
 
 export default function MealPlanGrid({
@@ -92,119 +96,118 @@ export default function MealPlanGrid({
     });
   }
 
+  const todayIso = isoDate(new Date());
+
   return (
     <div className="flex flex-col gap-3">
-      <div className="card overflow-x-auto !p-3">
-        <table className="w-full border-separate border-spacing-2 text-sm">
-          <thead>
-            <tr>
-              <th className="w-20" />
-              {weekDays.map((d, i) => (
-                <th key={i} className="text-left text-xs font-bold text-ink-soft">
-                  {DAY_LABELS[i]} {d.getUTCDate()}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {mealTypes.map((mealType) => (
-              <tr key={mealType}>
-                <td className="align-top">
-                  <span
-                    className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold ${MEAL_BAND[mealType].dark ? "text-ink" : "text-white"}`}
-                    style={{ background: MEAL_BAND[mealType].bg }}
-                  >
-                    {MEAL_ICONS[mealType]} {MEAL_LABELS[mealType]}
-                  </span>
-                </td>
-                {weekDays.map((day, i) => {
-                  const key = `${isoDate(day)}-${mealType}`;
-                  const dayEntries = entriesFor(day, mealType);
-                  const isAdding = formTarget?.mode === "add" && formTarget.key === key;
+      {weekDays.map((day, i) => {
+        const dayIso = isoDate(day);
+        const isToday = dayIso === todayIso;
+        const filledTypes = mealTypes.filter((mt) => entriesFor(day, mt).length > 0);
+        const badge = isToday
+          ? { label: "Hoy", className: "bg-ink text-white" }
+          : filledTypes.length === 0
+            ? { label: "Libre", className: "bg-black/5 text-ink-soft" }
+            : filledTypes.length === mealTypes.length
+              ? { label: "Completo", className: "badge-mint !inline-flex" }
+              : { label: `${filledTypes.length} de ${mealTypes.length}`, className: "bg-black/5 text-ink-soft" };
 
-                  return (
-                    <td
-                      key={i}
-                      className="min-w-[160px] rounded-2xl border border-black/5 bg-cream/60 p-2 align-top"
-                    >
-                      <div className="flex flex-col gap-1.5">
-                        {dayEntries.map((entry) =>
-                          formTarget?.mode === "edit" && formTarget.entry.id === entry.id ? (
-                            <RecipePicker
-                              key={entry.id}
-                              recipes={recipes}
-                              categories={categories}
-                              initialRecipeId={entry.recipeId}
-                              initialServings={entry.servings}
-                              onCancel={() => setFormTarget(null)}
-                              onSubmit={(recipeId, servings) => onUpdate(entry.id, recipeId, servings)}
-                            />
+        return (
+          <div
+            key={i}
+            className={`rounded-3xl bg-white p-4 shadow-sm ${isToday ? "border-2 border-ink" : "border border-black/5"}`}
+          >
+            <div className="flex items-center justify-between">
+              <h3 className="font-logo text-lg font-bold">
+                {DAY_LABELS[i]} {day.getUTCDate()}
+              </h3>
+              <span className={`rounded-full px-3 py-1 text-xs font-bold ${badge.className}`}>{badge.label}</span>
+            </div>
+
+            <div className="mt-3 grid grid-cols-2 gap-2">
+              {mealTypes.map((mealType) => {
+                const key = `${dayIso}-${mealType}`;
+                const dayEntries = entriesFor(day, mealType);
+                const isAdding = formTarget?.mode === "add" && formTarget.key === key;
+                const band = MEAL_BAND[mealType];
+
+                return (
+                  <div key={mealType} className="flex flex-col gap-1.5 rounded-2xl p-2" style={{ background: lightBg(band.bg) }}>
+                    <span className="text-[11px] font-bold" style={{ color: band.bg }}>
+                      {MEAL_ICONS[mealType]} {MEAL_LABELS[mealType]}
+                    </span>
+
+                    {dayEntries.map((entry) =>
+                      formTarget?.mode === "edit" && formTarget.entry.id === entry.id ? (
+                        <RecipePicker
+                          key={entry.id}
+                          recipes={recipes}
+                          categories={categories}
+                          initialRecipeId={entry.recipeId}
+                          initialServings={entry.servings}
+                          onCancel={() => setFormTarget(null)}
+                          onSubmit={(recipeId, servings) => onUpdate(entry.id, recipeId, servings)}
+                        />
+                      ) : (
+                        <div key={entry.id} className="flex flex-col gap-1">
+                          <span className="break-words text-xs font-bold text-ink">{entry.recipe.name}</span>
+                          {showAttribution && (
+                            <Avatar name={entry.user.name} email={entry.user.email} color={entry.user.profileColor} size="xs" />
+                          )}
+                          {entry.prepared ? (
+                            <span className="badge-mint w-fit !text-[10px]">✔ Preparada</span>
                           ) : (
-                            <div key={entry.id} className="flex flex-col gap-1">
-                              <span className="break-words text-xs font-bold text-ink">{entry.recipe.name}</span>
-                              <span className="text-xs text-ink-soft">{entry.servings} porciones</span>
-                              {showAttribution && (
-                                <Avatar name={entry.user.name} email={entry.user.email} color={entry.user.profileColor} size="xs" />
-                              )}
-                              {entry.prepared ? (
-                                <span className="badge-mint w-fit">✔ Preparada</span>
-                              ) : (
-                                <div className="flex flex-wrap items-center gap-2">
-                                  <button
-                                    type="button"
-                                    disabled={isPending}
-                                    onClick={() => onPrepare(entry.id)}
-                                    className="rounded-full bg-mint px-2.5 py-1 text-xs font-bold text-white transition hover:bg-mint-dark disabled:opacity-50"
-                                  >
-                                    Preparar
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={() => setFormTarget({ mode: "edit", key, entry })}
-                                    className="text-xs font-semibold text-ink-soft hover:text-brand"
-                                  >
-                                    Editar
-                                  </button>
-                                  <form action={removeMeal}>
-                                    <input type="hidden" name="id" value={entry.id} />
-                                    <button
-                                      type="submit"
-                                      className="text-xs font-semibold text-ink-soft hover:text-berry-text"
-                                    >
-                                      Quitar
-                                    </button>
-                                  </form>
-                                </div>
-                              )}
+                            <div className="flex flex-wrap items-center gap-2">
+                              <button
+                                type="button"
+                                disabled={isPending}
+                                onClick={() => onPrepare(entry.id)}
+                                className="rounded-full bg-mint px-2 py-0.5 text-[10px] font-bold text-white transition hover:bg-mint-dark disabled:opacity-50"
+                              >
+                                Preparar
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setFormTarget({ mode: "edit", key, entry })}
+                                className="text-[10px] font-semibold text-ink-soft hover:text-brand"
+                              >
+                                Editar
+                              </button>
+                              <form action={removeMeal}>
+                                <input type="hidden" name="id" value={entry.id} />
+                                <button type="submit" className="text-[10px] font-semibold text-ink-soft hover:text-berry-text">
+                                  Quitar
+                                </button>
+                              </form>
                             </div>
-                          )
-                        )}
+                          )}
+                        </div>
+                      )
+                    )}
 
-                        {isAdding ? (
-                          <RecipePicker
-                            recipes={recipes}
-                            categories={categories}
-                            onCancel={() => setFormTarget(null)}
-                            onSubmit={(recipeId, servings) => onAdd(day, mealType, recipeId, servings)}
-                          />
-                        ) : (
-                          <button
-                            type="button"
-                            onClick={() => setFormTarget({ mode: "add", key, date: day, mealType })}
-                            className="self-start text-xs font-semibold text-ink-soft hover:text-brand"
-                          >
-                            + Agregar platillo
-                          </button>
-                        )}
-                      </div>
-                    </td>
-                  );
-                })}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+                    {isAdding ? (
+                      <RecipePicker
+                        recipes={recipes}
+                        categories={categories}
+                        onCancel={() => setFormTarget(null)}
+                        onSubmit={(recipeId, servings) => onAdd(day, mealType, recipeId, servings)}
+                      />
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setFormTarget({ mode: "add", key, date: day, mealType })}
+                        className="self-start text-[11px] font-semibold text-ink-soft hover:text-brand"
+                      >
+                        + {dayEntries.length > 0 ? "Agregar otro" : MEAL_LABELS[mealType]}
+                      </button>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        );
+      })}
       {message && <p className="text-sm font-semibold text-mint-text">{message}</p>}
     </div>
   );

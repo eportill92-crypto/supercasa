@@ -21,6 +21,9 @@ const ICONS = {
   seguridad: (
     <path d="M12 3 4 6v5c0 5 3.4 8.7 8 10 4.6-1.3 8-5 8-10V6Z" />
   ),
+  hogar: (
+    <path d="M4 11.5 12 4l8 7.5M6 10v9a1 1 0 0 0 1 1h3v-6h4v6h3a1 1 0 0 0 1-1v-9" />
+  ),
 };
 
 const TYPE_LABEL: Record<HouseholdType, string> = {
@@ -33,10 +36,15 @@ const TYPE_LABEL: Record<HouseholdType, string> = {
 function buildSections(supersBadge: string): { label: string; items: Item[] }[] {
   return [
     {
-      label: "CUENTA",
+      label: "TU ACTIVIDAD",
       items: [
         { href: "/pedidos", label: "Pedidos", icon: ICONS.pedidos, subtitle: "Historial y seguimiento" },
         { href: "/mis-supers", label: "Mis súpers", icon: ICONS.tienda, subtitle: "Cuenta de tu súper", badge: supersBadge },
+      ],
+    },
+    {
+      label: "CUENTA",
+      items: [
         { href: "/direccion-y-pago", label: "Dirección y pago", icon: ICONS.direccion, subtitle: "Entrega, pago y pedido automático" },
         { href: "/seguridad", label: "Contraseña y seguridad", icon: ICONS.seguridad, subtitle: "Cómo inicias sesión" },
       ],
@@ -69,9 +77,9 @@ export default function AccountMenu({
   useEffect(() => setMounted(true), []);
 
   const menu = open && (
-        <div className="fixed inset-0 z-50 flex justify-end">
+        <div className="fixed inset-0 z-50">
           <div className="absolute inset-0 bg-black/45" onClick={() => setOpen(false)} />
-          <div className="relative flex h-full w-[340px] max-w-[88vw] flex-col bg-white shadow-2xl">
+          <div className="absolute inset-x-0 top-16 mx-auto flex max-h-[calc(100vh-4rem)] w-full max-w-md flex-col overflow-y-auto rounded-b-3xl bg-white shadow-2xl">
             <div className="flex items-center gap-3 border-b border-black/5 px-5 py-5">
               <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-brand text-lg font-extrabold text-white">
                 {initial}
@@ -113,9 +121,14 @@ export default function AccountMenu({
               <Link
                 href="/familia"
                 onClick={() => setOpen(false)}
-                className="mb-3 flex items-center justify-between gap-3 rounded-2xl bg-black/[0.03] px-4 py-3"
+                className="mb-3 flex items-center gap-3 rounded-2xl bg-black/[0.03] px-4 py-3"
               >
-                <div className="min-w-0">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-light text-brand-text">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    {ICONS.hogar}
+                  </svg>
+                </span>
+                <div className="min-w-0 flex-1">
                   {household ? (
                     <>
                       <span className="block truncate font-bold text-ink">{household.name}</span>
@@ -131,9 +144,7 @@ export default function AccountMenu({
                     </>
                   )}
                 </div>
-                <span className="shrink-0 rounded-full bg-white px-3 py-1.5 text-xs font-bold text-ink shadow-sm">
-                  {household ? "Gestionar →" : "Crear →"}
-                </span>
+                <span className="shrink-0 text-sm font-bold text-brand">{household ? "Gestionar" : "Crear"}</span>
               </Link>
 
               {SECTIONS.map((section, i) => (

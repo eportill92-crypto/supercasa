@@ -23,6 +23,7 @@ const MEAL_TABS: { value: MealType; label: string; categoryName: string }[] = [
 ];
 
 const DAY_LABEL = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"];
+const FULL_DAY_LABEL = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"];
 
 function isoDate(d: Date): string {
   return d.toISOString().slice(0, 10);
@@ -47,7 +48,8 @@ export default function WhatToEatModal({
   const days = Array.from({ length: 7 }, (_, i) => addDays(monday, i));
   const [date, setDate] = useState(isoDate(new Date()));
   const [isPending, startTransition] = useTransition();
-  const [addedId, setAddedId] = useState<string | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [justAdded, setJustAdded] = useState(false);
   const followedSet = useMemo(() => new Set(followedRecipeIds), [followedRecipeIds]);
 
   const activeTab = MEAL_TABS.find((t) => t.value === mealType)!;
@@ -64,22 +66,33 @@ export default function WhatToEatModal({
     });
   }, [recipes, activeTab, query, filter, followedSet]);
 
-  function onAdd(recipeId: string, servings: number) {
+  function onConfirm() {
+    const recipe = filtered.find((r) => r.id === selectedId) ?? recipes.find((r) => r.id === selectedId);
+    if (!recipe) return;
     startTransition(async () => {
-      await addMeal({ date, mealType, recipeId, servings });
-      setAddedId(recipeId);
-      setTimeout(() => setAddedId(null), 2000);
+      await addMeal({ date, mealType, recipeId: recipe.id, servings: recipe.servings });
+      setSelectedId(null);
+      setJustAdded(true);
+      setTimeout(() => setJustAdded(false), 2000);
     });
   }
 
-  const dayLabel = DAY_LABEL[days.findIndex((d) => isoDate(d) === date)] ?? "";
+  const dayIndex = days.findIndex((d) => isoDate(d) === date);
+  const dayLabel = DAY_LABEL[dayIndex] ?? "";
+  const fullDayLabel = FULL_DAY_LABEL[dayIndex] ?? "";
 
   const modal = open && (
     <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-6">
       <div className="absolute inset-0 bg-black/45" onClick={() => setOpen(false)} />
       <div className="relative flex max-h-[92vh] w-full max-w-lg flex-col overflow-hidden rounded-t-3xl bg-white shadow-2xl sm:rounded-3xl">
+        <div className="flex justify-center pt-2 sm:hidden">
+          <span className="h-1 w-10 rounded-full bg-black/15" />
+        </div>
         <div className="flex items-center justify-between border-b border-black/5 p-5 pb-3">
-          <h2 className="font-logo text-xl font-bold">¿Qué cenan?</h2>
+          <div>
+            <p className="text-xs font-bold text-ink-soft">{fullDayLabel}</p>
+            <h2 className="font-logo text-xl font-bold">¿Qué cenan?</h2>
+          </div>
           <button
             type="button"
             onClick={() => setOpen(false)}
@@ -96,7 +109,10 @@ export default function WhatToEatModal({
               <button
                 key={t.value}
                 type="button"
-                onClick={() => setMealType(t.value)}
+                onClick={() => {
+                  setMealType(t.value);
+                  setSelectedId(null);
+                }}
                 className={`flex-1 rounded-full px-2 py-1.5 text-xs font-bold ${mealType === t.value ? "bg-ink text-white" : "border-2 border-black/10 bg-white"}`}
               >
                 {t.label}
@@ -122,7 +138,7 @@ export default function WhatToEatModal({
                 key={value}
                 type="button"
                 onClick={() => setFilter(value)}
-                className={`rounded-full px-3 py-1.5 text-xs font-bold ${filter === value ? "bg-brand text-white" : "border-2 border-black/10 bg-white"}`}
+                className={`rounded-full px-3 py-1.5 text-xs font-bold ${filter === value ? "bg-ink text-white" : "border-2 border-black/10 bg-white"}`}
               >
                 {label}
               </button>
@@ -135,33 +151,38 @@ export default function WhatToEatModal({
             )}
             {filtered.map((r) => {
               const complete = r.totalCount > 0 && r.haveCount === r.totalCount;
+              const selected = selectedId === r.id;
               return (
-                <div key={r.id} className="flex items-center gap-3 py-2.5">
+                <button
+                  type="button"
+                  key={r.id}
+                  onClick={() => setSelectedId(r.id)}
+                  className="flex w-full items-center gap-3 py-2.5 text-left"
+                >
                   <div className="min-w-0 flex-1">
                     <div className="truncate text-sm font-bold">{r.name}</div>
                     <div className="flex items-center gap-1.5 text-xs">
+                      {r.prepMinutes != null && <span className="text-ink-soft">{r.prepMinutes} min ·</span>}
                       <span className={complete ? "badge-mint" : "badge-sun"}>
                         {complete ? "Tienes todo" : r.totalCount > 0 ? `Tienes ${r.haveCount} de ${r.totalCount}` : "Sin ingredientes"}
                       </span>
-                      {r.prepMinutes != null && <span className="text-ink-soft">⏱ {r.prepMinutes} min</span>}
                     </div>
                   </div>
-                  <button
-                    type="button"
-                    disabled={isPending}
-                    onClick={() => onAdd(r.id, r.servings)}
-                    className="shrink-0 rounded-full bg-ink px-3 py-1.5 text-xs font-bold text-white disabled:opacity-50"
+                  <span
+                    className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 ${
+                      selected ? "border-brand bg-brand" : "border-black/15 bg-white"
+                    }`}
                   >
-                    {addedId === r.id ? "✅ Agregada" : `Agregar a ${dayLabel} · ${activeTab.label}`}
-                  </button>
-                </div>
+                    {selected && <span className="h-2 w-2 rounded-full bg-white" />}
+                  </span>
+                </button>
               );
             })}
           </div>
         </div>
 
         <div className="border-t border-black/5 p-3">
-          <div className="flex flex-wrap justify-center gap-1.5">
+          <div className="flex flex-wrap justify-center gap-1.5 pb-3">
             {days.map((d, i) => {
               const iso = isoDate(d);
               return (
@@ -176,6 +197,14 @@ export default function WhatToEatModal({
               );
             })}
           </div>
+          <button
+            type="button"
+            disabled={!selectedId || isPending}
+            onClick={onConfirm}
+            className="btn-primary w-full disabled:opacity-40"
+          >
+            {justAdded ? "✅ Agregada" : `Agregar a ${dayLabel} · ${activeTab.label}`}
+          </button>
         </div>
       </div>
     </div>

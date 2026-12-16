@@ -64,7 +64,7 @@ export default async function ListaCompraPage({
     <div className="flex flex-col gap-8">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="font-logo text-3xl font-bold">Mi lista</h1>
+          <h1 className="font-logo text-3xl font-bold">Súper</h1>
           <p className="mt-1 text-sm text-ink-soft">
             Se arma sola con tu semana planeada, tu último pedido y lo que agregues a mano. Ajusta
             cantidades y pide directo.
@@ -78,16 +78,20 @@ export default async function ListaCompraPage({
       <RecurrenceReminders rows={recurrenceReminders} />
 
       {household && (
-        <div className="flex gap-2">
+        <div className="flex w-fit gap-1 rounded-full bg-black/5 p-1">
           <Link
             href="/lista-compra"
-            className={`rounded-full px-4 py-2 text-xs font-bold ${view === "familiar" ? "bg-ink text-white" : "border-2 border-black/10 bg-white"}`}
+            className={`rounded-full px-4 py-2 text-xs font-bold transition ${
+              view === "familiar" ? "bg-white text-ink shadow-sm" : "text-ink-soft"
+            }`}
           >
             Familiar
           </Link>
           <Link
             href="/lista-compra?view=mia"
-            className={`rounded-full px-4 py-2 text-xs font-bold ${view === "mia" ? "bg-ink text-white" : "border-2 border-black/10 bg-white"}`}
+            className={`rounded-full px-4 py-2 text-xs font-bold transition ${
+              view === "mia" ? "bg-white text-ink shadow-sm" : "text-ink-soft"
+            }`}
           >
             Mi lista
           </Link>

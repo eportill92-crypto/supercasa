@@ -67,7 +67,7 @@ export default async function MenuSemanalPage({
     <div className="flex flex-col gap-6">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <h1 className="font-logo text-3xl font-bold">Planea tu semana</h1>
+          <h1 className="font-logo text-3xl font-bold">{view === "semana" ? "Mi semana" : "Planea tu semana"}</h1>
           <p className="mt-1 text-sm text-ink-soft">
             Asigna una receta a cada comida y márcala como preparada cuando la cocines.
           </p>

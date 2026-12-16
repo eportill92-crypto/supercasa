@@ -73,7 +73,14 @@ export async function rejectFollowRequest(formData: FormData) {
   revalidatePath("/solicitudes");
 }
 
-export type UserSearchResult = { id: string; name: string | null; email: string; profileColor: string; profileSlug: string };
+export type UserSearchResult = {
+  id: string;
+  name: string | null;
+  email: string;
+  profileColor: string;
+  profileSlug: string;
+  publicTastelistCount: number;
+};
 
 // Buscador de personas (por nombre o correo) — una de las dos formas de descubrimiento que
 // pidió el usuario, junto con compartir el link del perfil directamente.
@@ -87,11 +94,25 @@ export async function searchUsers(query: string): Promise<UserSearchResult[]> {
       id: { not: viewerId },
       OR: [{ name: { contains: q, mode: "insensitive" } }, { email: { contains: q, mode: "insensitive" } }],
     },
-    select: { id: true, name: true, email: true, profileColor: true, profileSlug: true },
+    select: {
+      id: true,
+      name: true,
+      email: true,
+      profileColor: true,
+      profileSlug: true,
+      _count: { select: { tastelists: { where: { visibility: "publica" } } } },
+    },
     take: 10,
     orderBy: { name: "asc" },
   });
-  return users;
+  return users.map((u) => ({
+    id: u.id,
+    name: u.name,
+    email: u.email,
+    profileColor: u.profileColor,
+    profileSlug: u.profileSlug,
+    publicTastelistCount: u._count.tastelists,
+  }));
 }
 
 export async function setMyPrivacy(formData: FormData) {

@@ -165,6 +165,27 @@ export async function getWeekPantryBasics(weekStart: Date): Promise<PantryBasicR
   }));
 }
 
+// Nombres de ingredientes de la semana (sin filtrar a básicos de despensa) — para los chips
+// "De tu semana" del buscador global, donde cualquier ingrediente de lo planeado es relevante,
+// no solo los básicos que normalmente ya tienes en casa.
+export async function getWeekIngredientNames(weekStart: Date, limit = 8): Promise<string[]> {
+  const scope = await requireScope();
+  const weekEnd = addDays(weekStart, 7);
+  const entries = await prisma.mealPlanEntry.findMany({
+    where: { ...scopeFilter(scope), date: { gte: weekStart, lt: weekEnd }, prepared: false },
+    include: { recipe: { include: { ingredients: true } } },
+  });
+
+  const seen = new Map<string, string>();
+  for (const entry of entries) {
+    for (const ing of entry.recipe.ingredients) {
+      const key = normalizeIngredientName(ing.name);
+      if (!seen.has(key)) seen.set(key, ing.name);
+    }
+  }
+  return Array.from(seen.values()).slice(0, limit);
+}
+
 // Mismo mapeo "nombre de categoría de receta" ↔ tipo de comida que usan WhatToEatModal y
 // recetas/page.tsx (BAND_BY_CATEGORY) — es una convención de nombres, no un enum real, porque
 // las categorías de receta las crea el usuario.

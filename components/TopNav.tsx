@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 const LINKS = [
   { href: "/", label: "Inicio", match: ["/"] },
   { href: "/lista-compra", label: "Súper", match: ["/lista-compra", "/pedir-super", "/basicos-hogar"] },
+  { href: "/buscar", label: "Buscar", match: ["/buscar"] },
   { href: "/menu-semanal", label: "Semana", match: ["/menu-semanal"] },
   { href: "/recetas", label: "Recetas", match: ["/recetas", "/tastelists"] },
 ];

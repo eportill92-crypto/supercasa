@@ -4,10 +4,14 @@ import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { requireUserId } from "@/lib/session";
 import type { Prisma } from "@prisma/client";
+import { isHouseholdType, type HouseholdType } from "@/lib/household-types";
+
+export type { HouseholdType };
 
 export type HouseholdInfo = {
   id: string;
   name: string;
+  type: HouseholdType;
   inviteCode: string;
   createdBy: string;
   members: {
@@ -39,6 +43,7 @@ export async function getHousehold(): Promise<HouseholdInfo | null> {
   return {
     id: household.id,
     name: household.name,
+    type: isHouseholdType(household.type) ? household.type : "familia",
     inviteCode: household.inviteCode,
     createdBy: household.createdBy,
     members: household.members,
@@ -107,6 +112,8 @@ async function mergeUserDataIntoHousehold(tx: Prisma.TransactionClient, userId: 
 export async function createHousehold(formData: FormData): Promise<{ error: string } | { success: true }> {
   const userId = await requireUserId();
   const name = String(formData.get("name") ?? "").trim() || "Mi hogar";
+  const typeRaw = String(formData.get("type") ?? "familia");
+  const type: HouseholdType = isHouseholdType(typeRaw) ? typeRaw : "familia";
 
   const user = await prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { householdId: true } });
   if (user.householdId) {
@@ -114,12 +121,32 @@ export async function createHousehold(formData: FormData): Promise<{ error: stri
   }
 
   await prisma.$transaction(async (tx) => {
-    const household = await tx.household.create({ data: { name, createdBy: userId } });
+    const household = await tx.household.create({ data: { name, type, createdBy: userId } });
     await tx.user.update({ where: { id: userId }, data: { householdId: household.id } });
     await mergeUserDataIntoHousehold(tx, userId, household.id);
   });
 
-  revalidatePath("/ajustes");
+  revalidatePath("/familia");
+  return { success: true };
+}
+
+// Solo quien creó el hogar puede cambiar el tipo — decide quién puede confirmar pedidos
+// (ver isHouseholdOrderAdmin en lib/household-scope.ts), así que no es un ajuste cualquiera.
+export async function setHouseholdType(formData: FormData): Promise<{ error: string } | { success: true }> {
+  const userId = await requireUserId();
+  const typeRaw = String(formData.get("type") ?? "");
+  if (!isHouseholdType(typeRaw)) return { error: "Tipo de hogar inválido" };
+
+  const user = await prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { householdId: true } });
+  if (!user.householdId) return { error: "No tienes una cuenta familiar" };
+
+  const household = await prisma.household.findUniqueOrThrow({ where: { id: user.householdId } });
+  if (household.createdBy !== userId) {
+    return { error: "Solo quien creó la cuenta familiar puede cambiar el tipo de hogar" };
+  }
+
+  await prisma.household.update({ where: { id: user.householdId }, data: { type: typeRaw } });
+  revalidatePath("/familia");
   return { success: true };
 }
 
@@ -141,7 +168,7 @@ export async function joinHousehold(formData: FormData): Promise<{ error: string
     await mergeUserDataIntoHousehold(tx, userId, household.id);
   });
 
-  revalidatePath("/ajustes");
+  revalidatePath("/familia");
   return { success: true };
 }
 
@@ -154,7 +181,7 @@ export async function renameHousehold(formData: FormData) {
   if (!user.householdId) throw new Error("No tienes una cuenta familiar");
 
   await prisma.household.update({ where: { id: user.householdId }, data: { name } });
-  revalidatePath("/ajustes");
+  revalidatePath("/familia");
 }
 
 // Lo que ya era del hogar (productos, lista, plan semanal, recetas) se queda compartido con
@@ -163,7 +190,7 @@ export async function renameHousehold(formData: FormData) {
 export async function leaveHousehold() {
   const userId = await requireUserId();
   await prisma.user.update({ where: { id: userId }, data: { householdId: null } });
-  revalidatePath("/ajustes");
+  revalidatePath("/familia");
 }
 
 // Solo quien creó el hogar puede quitar a alguien más (no hay roles/permisos más allá de
@@ -186,6 +213,6 @@ export async function removeMember(memberId: string): Promise<{ error: string } 
   }
 
   await prisma.user.update({ where: { id: memberId }, data: { householdId: null } });
-  revalidatePath("/ajustes");
+  revalidatePath("/familia");
   return { success: true };
 }

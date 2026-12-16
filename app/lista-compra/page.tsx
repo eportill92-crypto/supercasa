@@ -1,5 +1,6 @@
 export const dynamic = "force-dynamic";
 
+import Link from "next/link";
 import {
   computeShoppingListWithCategory,
   addManualShoppingItem,
@@ -10,7 +11,7 @@ import {
 import { listProductCategories, createProductCategoryAction } from "@/lib/actions/categories";
 import { getRecurrenceReminders } from "@/lib/actions/recurrence";
 import { getHousehold } from "@/lib/actions/household";
-import { requireUserId } from "@/lib/session";
+import { requireScope, isHouseholdOrderAdmin } from "@/lib/household-scope";
 import ShoppingListActions from "@/components/ShoppingListActions";
 import RecurrenceReminders from "@/components/RecurrenceReminders";
 import Avatar, { AvatarStack } from "@/components/Avatar";
@@ -18,18 +19,30 @@ import MergeDuplicateButton from "@/components/MergeDuplicateButton";
 
 const QUICK_ADD_CATEGORIES = ["Higiene personal", "Limpieza del hogar", "Mascotas"];
 
-export default async function ListaCompraPage() {
-  const [rows, manualItems, categories, recurrenceReminders, household, userId, memberSummary] = await Promise.all([
+export default async function ListaCompraPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ view?: string }>;
+}) {
+  const { view: viewParam } = await searchParams;
+  const [allRows, allManualItems, categories, recurrenceReminders, household, scope, memberSummary] = await Promise.all([
     computeShoppingListWithCategory(),
     listManualShoppingItems(),
     listProductCategories(),
     getRecurrenceReminders(),
     getHousehold(),
-    requireUserId(),
+    requireScope(),
     getShoppingListMemberSummary(),
   ]);
 
-  const isOrderAdmin = !household || household.createdBy === userId;
+  const isOrderAdmin = await isHouseholdOrderAdmin(scope);
+
+  // "Mi lista" solo tiene sentido con hogar (sin hogar, las dos vistas son idénticas) — y solo
+  // puede filtrar lo agregado a mano, porque lo automático (plan semanal, pedido anterior) no
+  // tiene un único autor claro al que atribuírselo (ver computeShoppingListWithCategory).
+  const view = household && viewParam === "mia" ? "mia" : "familiar";
+  const rows = view === "mia" ? allRows.filter((r) => r.addedByUserId === scope.userId) : allRows;
+  const manualItems = view === "mia" ? allManualItems.filter((i) => i.userId === scope.userId) : allManualItems;
 
   const quickCategories = categories.filter((c) => QUICK_ADD_CATEGORIES.includes(c.name));
 
@@ -49,21 +62,44 @@ export default async function ListaCompraPage() {
 
   return (
     <div className="flex flex-col gap-8">
-      <div>
-        <h1 className="font-logo text-3xl font-bold">Mi lista</h1>
-        <p className="mt-1 text-sm text-ink-soft">
-          Se arma sola con tu semana planeada, tu último pedido y lo que agregues a mano. Ajusta
-          cantidades y pide directo.
-        </p>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 className="font-logo text-3xl font-bold">Mi lista</h1>
+          <p className="mt-1 text-sm text-ink-soft">
+            Se arma sola con tu semana planeada, tu último pedido y lo que agregues a mano. Ajusta
+            cantidades y pide directo.
+          </p>
+        </div>
+        <Link href="/pedir-super" className="shrink-0 rounded-full border-2 border-black/10 px-4 py-2 text-xs font-bold">
+          Explorar por categoría
+        </Link>
       </div>
 
       <RecurrenceReminders rows={recurrenceReminders} />
 
+      {household && (
+        <div className="flex gap-2">
+          <Link
+            href="/lista-compra"
+            className={`rounded-full px-4 py-2 text-xs font-bold ${view === "familiar" ? "bg-ink text-white" : "border-2 border-black/10 bg-white"}`}
+          >
+            Familiar
+          </Link>
+          <Link
+            href="/lista-compra?view=mia"
+            className={`rounded-full px-4 py-2 text-xs font-bold ${view === "mia" ? "bg-ink text-white" : "border-2 border-black/10 bg-white"}`}
+          >
+            Mi lista
+          </Link>
+        </div>
+      )}
+
       <section className="card">
         {rows.length === 0 ? (
           <p className="text-sm text-ink-soft">
-            No falta nada por ahora. Cuando planees tu semana o hagas un pedido, aparecerá aquí
-            automáticamente. ✨
+            {view === "mia"
+              ? "No has agregado nada a mano todavía. Lo automático (semana, pedido anterior) se ve en Familiar."
+              : "No falta nada por ahora. Cuando planees tu semana o hagas un pedido, aparecerá aquí automáticamente. ✨"}
           </p>
         ) : (
           <ShoppingListActions

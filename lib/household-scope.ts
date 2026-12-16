@@ -26,13 +26,16 @@ export function scopeCreateData({ userId, householdId }: Scope): { userId: strin
 }
 
 // ¿Puede este usuario confirmar el pedido / combinar duplicados / administrar el hogar? Sin
-// cuenta familiar, siempre sí (es lo suyo). Con cuenta familiar, solo quien la creó — el
-// "admin" de la familia (ver prisma/schema.prisma, Household.createdBy).
+// cuenta familiar, siempre sí (es lo suyo). Con cuenta familiar depende del tipo de hogar
+// (Household.type): en "familia" solo quien la creó — el "admin" (ver Household.createdBy) —
+// porque suele haber un responsable claro del gasto. En "roommies" / "pareja" / "otro" no hay
+// ese rol implícito, así que cualquier integrante puede confirmar lo suyo.
 export async function isHouseholdOrderAdmin(scope: Scope): Promise<boolean> {
   if (!scope.householdId) return true;
   const household = await prisma.household.findUniqueOrThrow({
     where: { id: scope.householdId },
-    select: { createdBy: true },
+    select: { createdBy: true, type: true },
   });
+  if (household.type !== "familia") return true;
   return household.createdBy === scope.userId;
 }

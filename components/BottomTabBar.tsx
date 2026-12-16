@@ -22,15 +22,15 @@ const ICONS: Record<string, React.ReactNode> = {
 };
 
 const TABS = [
-  { href: "/", label: "Inicio", icon: "inicio" },
-  { href: "/pedir-super", label: "Pedir", icon: "pedir" },
-  { href: "/lista-compra", label: "Lista", icon: "lista" },
-  { href: "/menu-semanal", label: "Semana", icon: "semana" },
-  { href: "/recetas", label: "Recetas", icon: "recetas" },
+  { href: "/", label: "Inicio", icon: "inicio", match: ["/"] },
+  { href: "/lista-compra", label: "Súper", icon: "pedir", match: ["/lista-compra", "/pedir-super", "/basicos-hogar"] },
+  { href: "/menu-semanal", label: "Semana", icon: "semana", match: ["/menu-semanal"] },
+  { href: "/recetas", label: "Recetas", icon: "recetas", match: ["/recetas", "/tastelists"] },
 ];
 
-// Barra inferior fija para móvil (ver Supercasa_pantallas_movil.pdf): la navegación principal
-// vive aquí abajo en vez del menú de la cuenta, que en móvil solo trae ajustes/pedidos/etc.
+// Barra inferior fija para móvil (navegación simplificada, Fase A): 4 verbos de uso diario.
+// Lo que no se usa a diario (Pedidos, Mis súpers, Dirección y pago, Contraseña, Cuenta
+// familiar) vive en el menú de perfil (ver AccountMenu.tsx) para no repetirse aquí.
 export default function BottomTabBar() {
   const pathname = usePathname();
   if (pathname.startsWith("/bienvenida")) return null;
@@ -38,7 +38,7 @@ export default function BottomTabBar() {
   return (
     <nav className="fixed inset-x-0 bottom-0 z-20 flex border-t border-black/10 bg-white pb-[env(safe-area-inset-bottom)] lg:hidden">
       {TABS.map((tab) => {
-        const active = tab.href === "/" ? pathname === "/" : pathname.startsWith(tab.href);
+        const active = tab.match.some((m) => (m === "/" ? pathname === "/" : pathname.startsWith(m)));
         return (
           <Link
             key={tab.href}

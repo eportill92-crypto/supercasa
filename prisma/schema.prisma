@@ -44,6 +44,10 @@ model User {
   // migración backfillea un slug para cada cuenta que ya existía, igual que se hizo antes
   // con onboardingCompletedAt.
   profileSlug     String   @unique @default(cuid())
+  // Cuenta privada (Fase social): false = cualquiera con el link ve perfil y Tastelists
+  // públicas, como siempre. true = solo quien sigue y fue aprobado ve el contenido —
+  // el resto solo ve nombre/foto/bio y un botón para solicitar seguir.
+  isPrivate       Boolean  @default(false)
 
   // Cuenta familiar (opcional): null = cuenta independiente, exactamente como antes de esto.
   // Con valor, el usuario comparte lista de compra, plan semanal, recetas propias y catálogo
@@ -68,15 +72,19 @@ model User {
   recipeCategories  RecipeCategory[]
   tastelists        Tastelist[]
   tastelistFollows  TastelistFollow[]
+  following         Follow[]           @relation("Follower")
+  followedBy        Follow[]           @relation("Following")
 }
 
 // Cuenta familiar: un hogar que comparte lista de compra, plan semanal, recetas propias y
 // catálogo de productos entre sus miembros. inviteCode es lo que se comparte para unirse
-// (por link o escribiéndolo a mano). createdBy es solo informativo ("quién la creó"); no hay
-// roles/permisos todavía — cualquier miembro puede agregar, editar y quitar lo que sea.
+// (por link o escribiéndolo a mano). createdBy es informativo ("quién la creó") y además
+// decide, junto con type, quién puede confirmar pedidos — ver isHouseholdOrderAdmin en
+// lib/household-scope.ts: en "familia" solo quien la creó; en los demás tipos, cualquiera.
 model Household {
   id         String   @id @default(cuid())
   name       String   @default("Mi hogar")
+  type       String   @default("familia") // familia | roommies | pareja | otro
   inviteCode String   @unique @default(cuid())
   createdBy  String
   createdAt  DateTime @default(now())
@@ -323,6 +331,7 @@ model Recipe {
   source           String          @default("user") // seed | user
   mealType         String? // desayuno | comida | cena | snack (sugerido, no obligatorio; usado por el menú semanal)
   servings         Int             @default(4) // porciones que rinden las cantidades de RecipeIngredient
+  prepMinutes      Int? // minutos aproximados para prepararla — opcional; recetas sin dato no entran al filtro "Rápidas"
   instructions     String?
   timesUsed        Int             @default(0) // veces marcada como "preparada" (todos los usuarios)
   createdAt        DateTime        @default(now())
@@ -442,4 +451,19 @@ model TastelistFollow {
   followedAt  DateTime  @default(now())
 
   @@unique([tastelistId, userId])
+}
+
+// Seguir a una persona (no a una Tastelist). Si la cuenta seguida es pública, status nace
+// "accepted" de inmediato; si es privada (User.isPrivate), nace "pending" hasta que el dueño
+// la apruebe desde su lista de solicitudes — ver lib/actions/follows.ts.
+model Follow {
+  id          String   @id @default(cuid())
+  follower    User     @relation("Follower", fields: [followerId], references: [id], onDelete: Cascade)
+  followerId  String
+  following   User     @relation("Following", fields: [followingId], references: [id], onDelete: Cascade)
+  followingId String
+  status      String   @default("accepted") // pending | accepted
+  createdAt   DateTime @default(now())
+
+  @@unique([followerId, followingId])
 }

@@ -9,6 +9,8 @@ import TopNav from "@/components/TopNav";
 import BottomTabBar from "@/components/BottomTabBar";
 import { ChispaLogo } from "@/components/ChispaLogo";
 import { hasLacomerCredentials } from "@/lib/actions/settings";
+import { getMyProfile } from "@/lib/actions/profile";
+import { getHousehold } from "@/lib/actions/household";
 import "./globals.css";
 
 // Tipografías del Manual de Identidad v1.0: DM Sans para texto y UI, Unbounded (geométrica y
@@ -77,6 +79,9 @@ export const viewport: Viewport = {
 export default async function RootLayout({ children }: LayoutProps<"/">) {
   const session = await auth();
   const supersConnected = session?.user ? (await hasLacomerCredentials()).configured : false;
+  const [profile, household] = session?.user
+    ? await Promise.all([getMyProfile(), getHousehold()])
+    : [null, null];
 
   return (
     <html
@@ -109,6 +114,8 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
                     name={session.user.name ?? null}
                     email={session.user.email ?? ""}
                     supersConnected={supersConnected}
+                    profileSlug={profile?.profileSlug ?? null}
+                    household={household ? { name: household.name, type: household.type, memberCount: household.members.length } : null}
                   />
                 </div>
               </>

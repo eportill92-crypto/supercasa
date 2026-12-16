@@ -17,6 +17,7 @@ export type AddRecipeInput = {
   mealType?: string;
   recipeCategoryId?: string;
   servings: number;
+  prepMinutes?: number;
   instructions?: string;
   tags?: string[];
   ingredients: RecipeIngredientInput[];
@@ -32,6 +33,7 @@ export type RecipeRecommendation = {
   servings: number;
   instructions: string | null;
   tags: string[];
+  prepMinutes: number | null;
   source: string;
   timesUsedByMe: number;
   haveCount: number;
@@ -96,6 +98,7 @@ export async function getRecipeRecommendations(): Promise<RecipeRecommendation[]
       servings: recipe.servings,
       instructions: recipe.instructions,
       tags: recipe.tags,
+      prepMinutes: recipe.prepMinutes,
       source: recipe.userId ? "user" : "seed",
       timesUsedByMe: myUsageByRecipe.get(recipe.id) ?? 0,
       haveCount,
@@ -142,6 +145,7 @@ export async function addRecipe(input: AddRecipeInput) {
       mealType: input.mealType || undefined,
       recipeCategoryId: input.recipeCategoryId || undefined,
       servings: input.servings > 0 ? input.servings : 4,
+      prepMinutes: input.prepMinutes && input.prepMinutes > 0 ? input.prepMinutes : undefined,
       instructions: input.instructions?.trim() || undefined,
       tags: input.tags?.filter(isPersonalityTag) ?? [],
       ingredients: {

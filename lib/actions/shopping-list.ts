@@ -211,3 +211,39 @@ export async function getShoppingListMemberSummary(): Promise<ShoppingListMember
   const automaticCount = rows.filter((r) => r.reason !== "agregado_manual").length;
   return { members: Array.from(byUser.values()), automaticCount };
 }
+
+export type FrequentProductRow = { productId: string; name: string; brand: string | null; unit: string; timesOrdered: number };
+
+// Productos que más se repiten en pedidos pasados (Order/OrderItem), para "Lo pides seguido"
+// en Pedir el súper — excluye lo que ya está en la lista actual, para no sugerir lo obvio.
+export async function getFrequentlyOrderedProducts(limit = 8): Promise<FrequentProductRow[]> {
+  const scope = await requireScope();
+  const orderFilter = scope.householdId ? { user: { householdId: scope.householdId } } : { userId: scope.userId };
+
+  const [grouped, currentList] = await Promise.all([
+    prisma.orderItem.groupBy({
+      by: ["productId"],
+      where: { order: orderFilter },
+      _count: { _all: true },
+    }),
+    prisma.shoppingListItem.findMany({ where: { ...scopeFilter(scope), fulfilled: false }, select: { productId: true } }),
+  ]);
+
+  const onListAlready = new Set(currentList.map((i) => i.productId));
+  const ranked = grouped
+    .filter((g) => !onListAlready.has(g.productId))
+    .sort((a, b) => b._count._all - a._count._all)
+    .slice(0, limit);
+
+  if (ranked.length === 0) return [];
+  const products = await prisma.product.findMany({ where: { id: { in: ranked.map((r) => r.productId) } } });
+  const productById = new Map(products.map((p) => [p.id, p]));
+
+  return ranked
+    .map((r) => {
+      const p = productById.get(r.productId);
+      if (!p) return null;
+      return { productId: r.productId, name: p.name, brand: p.brand, unit: p.unit, timesOrdered: r._count._all };
+    })
+    .filter((r): r is FrequentProductRow => r !== null);
+}

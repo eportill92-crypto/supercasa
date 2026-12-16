@@ -3,12 +3,15 @@ export const dynamic = "force-dynamic";
 import Link from "next/link";
 import { getWeekMealPlan, getWeekPantryBasics } from "@/lib/actions/meal-plan";
 import { getMonday, addDays, today, MEAL_TYPES } from "@/lib/date-utils";
-import { listAllRecipes } from "@/lib/actions/recipes";
+import { listAllRecipes, getRecipeRecommendations } from "@/lib/actions/recipes";
 import { listRecipeCategories } from "@/lib/actions/categories";
 import { getHousehold } from "@/lib/actions/household";
+import { getFollowedTastelistRecipeIds } from "@/lib/actions/tastelists";
 import MealPlanGrid from "@/components/MealPlanGrid";
 import DayMealPlan from "@/components/DayMealPlan";
 import PantryBasicsChecklist from "@/components/PantryBasicsChecklist";
+import WhatToEatModal from "@/components/WhatToEatModal";
+import WeekSmartActions from "@/components/WeekSmartActions";
 
 function isoDate(d: Date) {
   return d.toISOString().slice(0, 10);
@@ -38,12 +41,14 @@ export default async function MenuSemanalPage({
       ? todayDate
       : weekDays[0];
 
-  const [entries, recipes, recipeCategories, pantryBasics, household] = await Promise.all([
+  const [entries, recipes, recipeCategories, pantryBasics, household, recommendations, followedRecipeIds] = await Promise.all([
     getWeekMealPlan(weekStart),
     listAllRecipes(),
     listRecipeCategories(),
     getWeekPantryBasics(weekStart),
     getHousehold(),
+    getRecipeRecommendations(),
+    getFollowedTastelistRecipeIds(),
   ]);
   const showAttribution = !!household;
 
@@ -81,6 +86,11 @@ export default async function MenuSemanalPage({
             Semana
           </Link>
         </div>
+      </div>
+
+      <div className="flex flex-wrap gap-2">
+        <WhatToEatModal recipes={recommendations} followedRecipeIds={followedRecipeIds} />
+        <WeekSmartActions weekStartIso={isoDate(weekStart)} />
       </div>
 
       <div className="card flex items-center justify-between !py-3 text-sm">

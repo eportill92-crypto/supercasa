@@ -13,8 +13,8 @@ export default function RecuperarContrasenaPage() {
       <p className="text-sm text-ink-soft">
         Por ahora no enviamos correos de recuperación automáticos. Si ya tienes una sesión
         iniciada, puedes cambiar tu contraseña desde{" "}
-        <Link href="/ajustes" className="font-bold text-brand underline">
-          Ajustes
+        <Link href="/seguridad" className="font-bold text-brand underline">
+          Contraseña y seguridad
         </Link>
         . Si no puedes entrar, escríbenos y te ayudamos a recuperar el acceso.
       </p>

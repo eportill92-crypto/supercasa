@@ -260,6 +260,17 @@ export async function unfollowTastelist(tastelistId: string) {
   revalidatePath("/tastelists");
 }
 
+// Ids de receta que aparecen en alguna Tastelist que sigo — para el filtro "Tastelists" del
+// modal "¿Qué cenan?" (ver WhatToEatModal).
+export async function getFollowedTastelistRecipeIds(): Promise<string[]> {
+  const userId = await requireUserId();
+  const items = await prisma.tastelistItem.findMany({
+    where: { tastelist: { followers: { some: { userId } } } },
+    select: { recipeId: true },
+  });
+  return [...new Set(items.map((i) => i.recipeId))];
+}
+
 // Agrega a mi lista lo que me falte de una receta vista desde una Tastelist — puede ser una
 // receta privada de alguien más; el acceso ya se validó al abrir esa Tastelist (ver
 // getTastelistDetail). Lo que cuenta aquí es MI despensa y MI lista, nunca las del autor.

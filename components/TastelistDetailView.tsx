@@ -169,7 +169,9 @@ export default function TastelistDetailView({
           <div key={item.id} className="flex items-center gap-3 py-3">
             <span className="w-5 shrink-0 text-xs font-bold text-ink-soft">{i + 1}</span>
             <div className="flex-1">
-              <div className="text-sm font-bold">{item.name}</div>
+              <Link href={`/recetas/${item.recipeId}`} className="text-sm font-bold hover:underline">
+                {item.name}
+              </Link>
               <div className="text-xs text-ink-soft">
                 {item.categoryEmoji} {item.categoryName ?? "Sin categoría"} · {item.servings} porciones
               </div>

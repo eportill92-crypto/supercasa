@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { requireUserId } from "@/lib/session";
 import { requireScope, scopeFilter, scopeCreateData } from "@/lib/household-scope";
-import { addDays, type MealType } from "@/lib/date-utils";
+import { addDays, MEAL_TYPES, type MealType } from "@/lib/date-utils";
 import { normalizeIngredientName } from "@/lib/ingredient-normalize";
 
 export async function getWeekMealPlan(weekStart: Date) {
@@ -163,6 +163,111 @@ export async function getWeekPantryBasics(weekStart: Date): Promise<PantryBasicR
     unit: v.unit,
     quantity: Math.round(v.quantity * 100) / 100,
   }));
+}
+
+// Mismo mapeo "nombre de categoría de receta" ↔ tipo de comida que usan WhatToEatModal y
+// recetas/page.tsx (BAND_BY_CATEGORY) — es una convención de nombres, no un enum real, porque
+// las categorías de receta las crea el usuario.
+const MEALTYPE_TO_CATEGORY: Record<MealType, string> = {
+  desayuno: "Desayunos",
+  comida: "Comidas",
+  cena: "Cenas",
+  snack: "Snacks",
+};
+
+function dateKey(d: Date, mealType: string): string {
+  return `${d.toISOString().slice(0, 10)}_${mealType}`;
+}
+
+// Llena los huecos de la semana (desayuno/comida/cena, sin tocar snacks — no todos los días
+// llevan uno) con recetas recomendadas, evitando repetir una receta ya usada esta semana
+// mientras el catálogo de esa categoría alcance para no repetir.
+export async function suggestWeek(weekStartIso: string): Promise<{ added: number }> {
+  const scope = await requireScope();
+  const weekStart = new Date(`${weekStartIso}T00:00:00.000Z`);
+  const weekEnd = addDays(weekStart, 7);
+
+  const [existingEntries, recipes] = await Promise.all([
+    prisma.mealPlanEntry.findMany({ where: { ...scopeFilter(scope), date: { gte: weekStart, lt: weekEnd } } }),
+    prisma.recipe.findMany({ where: { OR: [{ userId: null }, scopeFilter(scope)] }, include: { recipeCategory: true } }),
+  ]);
+
+  const filledSlots = new Set(existingEntries.map((e) => dateKey(e.date, e.mealType)));
+  const usedThisWeek = new Set(existingEntries.map((e) => e.recipeId));
+
+  const byCategory = new Map<string, typeof recipes>();
+  for (const r of recipes) {
+    const catName = r.recipeCategory?.name;
+    if (!catName) continue;
+    if (!byCategory.has(catName)) byCategory.set(catName, []);
+    byCategory.get(catName)!.push(r);
+  }
+
+  const toCreate: { date: Date; mealType: MealType; recipeId: string; servings: number }[] = [];
+  for (let i = 0; i < 7; i++) {
+    const day = addDays(weekStart, i);
+    for (const mealType of MEAL_TYPES) {
+      if (mealType === "snack") continue;
+      const key = dateKey(day, mealType);
+      if (filledSlots.has(key)) continue;
+      const pool = byCategory.get(MEALTYPE_TO_CATEGORY[mealType]) ?? [];
+      if (pool.length === 0) continue;
+
+      const unused = pool.filter((r) => !usedThisWeek.has(r.id));
+      const candidates = unused.length > 0 ? unused : pool;
+      const chosen = candidates[Math.floor(Math.random() * candidates.length)];
+
+      usedThisWeek.add(chosen.id);
+      filledSlots.add(key);
+      toCreate.push({ date: day, mealType, recipeId: chosen.id, servings: chosen.servings });
+    }
+  }
+
+  if (toCreate.length > 0) {
+    await prisma.mealPlanEntry.createMany({
+      data: toCreate.map((e) => ({ ...scopeCreateData(scope), ...e })),
+    });
+  }
+
+  revalidatePath("/menu-semanal");
+  revalidatePath("/lista-compra");
+  revalidatePath("/");
+  return { added: toCreate.length };
+}
+
+// Copia lo planeado la semana pasada a la semana en pantalla, día por día (lunes pasado ->
+// este lunes, etc.) — solo en los huecos que sigan vacíos, para no duplicar lo que ya
+// planeaste distinto esta semana.
+export async function repeatLastWeek(weekStartIso: string): Promise<{ added: number }> {
+  const scope = await requireScope();
+  const weekStart = new Date(`${weekStartIso}T00:00:00.000Z`);
+  const weekEnd = addDays(weekStart, 7);
+  const prevWeekStart = addDays(weekStart, -7);
+
+  const [existingEntries, prevEntries] = await Promise.all([
+    prisma.mealPlanEntry.findMany({ where: { ...scopeFilter(scope), date: { gte: weekStart, lt: weekEnd } } }),
+    prisma.mealPlanEntry.findMany({ where: { ...scopeFilter(scope), date: { gte: prevWeekStart, lt: weekStart } } }),
+  ]);
+
+  const filledSlots = new Set(existingEntries.map((e) => dateKey(e.date, e.mealType)));
+
+  const toCreate = prevEntries
+    .map((e) => {
+      const dayOffset = Math.round((e.date.getTime() - prevWeekStart.getTime()) / (24 * 60 * 60 * 1000));
+      return { date: addDays(weekStart, dayOffset), mealType: e.mealType as MealType, recipeId: e.recipeId, servings: e.servings };
+    })
+    .filter((e) => !filledSlots.has(dateKey(e.date, e.mealType)));
+
+  if (toCreate.length > 0) {
+    await prisma.mealPlanEntry.createMany({
+      data: toCreate.map((e) => ({ ...scopeCreateData(scope), ...e })),
+    });
+  }
+
+  revalidatePath("/menu-semanal");
+  revalidatePath("/lista-compra");
+  revalidatePath("/");
+  return { added: toCreate.length };
 }
 
 // El usuario dice "no lo tengo" para un básico de despensa sugerido -> se agrega a Mi lista

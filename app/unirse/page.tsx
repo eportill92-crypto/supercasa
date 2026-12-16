@@ -17,10 +17,10 @@ export default async function UnirsePage({
       <div className="card flex flex-col items-center gap-3 text-center">
         <h1 className="font-logo text-2xl font-bold">Ya tienes una cuenta familiar</h1>
         <p className="text-sm text-ink-soft">
-          Perteneces a &quot;{household.name}&quot;. Sal de ella en Ajustes si quieres unirte a otra.
+          Perteneces a &quot;{household.name}&quot;. Sal de ella en Cuenta familiar si quieres unirte a otra.
         </p>
-        <Link href="/ajustes" className="btn-primary">
-          Ir a Ajustes
+        <Link href="/familia" className="btn-primary">
+          Ir a Cuenta familiar
         </Link>
       </div>
     );

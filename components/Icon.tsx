@@ -4,6 +4,7 @@ const PATHS: Record<string, React.ReactNode> = {
   book: <path d="M6 4h9a3 3 0 0 1 3 3v13H8a2 2 0 0 1-2-2Zm0 0v12a2 2 0 0 0 2 2h10" />,
   pin: <path d="M12 21s7-6.1 7-11.5A7 7 0 0 0 5 9.5C5 14.9 12 21 12 21Zm0-8a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z" />,
   list: <path d="M9 4h6a1 1 0 0 1 1 1v1H8V5a1 1 0 0 1 1-1ZM6 6h12v13a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1Zm3 6 2 2 4-4" />,
+  users: <path d="M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm0 2c-3 0-6 1.5-6 4v2h12v-2c0-2.5-3-4-6-4Zm7-7.5a3 3 0 0 1 0 5.9M19.5 20H21v-2c0-2-1.6-3.5-3.8-3.9" />,
 };
 
 export default function Icon({ name, className }: { name: keyof typeof PATHS; className?: string }) {

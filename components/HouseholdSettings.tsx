@@ -8,12 +8,21 @@ import {
   renameHousehold,
   leaveHousehold,
   removeMember,
+  setHouseholdType,
   type HouseholdInfo,
 } from "@/lib/actions/household";
+import { HOUSEHOLD_TYPES, type HouseholdType } from "@/lib/household-types";
 import { personalityTagEmoji, personalityTagLabel } from "@/lib/personality-tags";
 import Avatar from "./Avatar";
 
 type FormState = { error: string } | { success: true } | null;
+
+const TYPE_LABEL: Record<HouseholdType, string> = {
+  familia: "Familia",
+  roommies: "Roommies",
+  pareja: "Pareja",
+  otro: "Otro",
+};
 
 export default function HouseholdSettings({
   household,
@@ -41,6 +50,17 @@ function NoHousehold() {
       <form action={createFormAction} className="flex flex-col gap-2 rounded-2xl bg-black/[0.03] p-4">
         <label className="text-xs font-bold text-ink-soft">Crear una cuenta familiar</label>
         <input name="name" placeholder="Ej. Casa Pérez" className="input" />
+        <div className="flex flex-wrap gap-1.5">
+          {HOUSEHOLD_TYPES.map((t, i) => (
+            <label
+              key={t}
+              className="flex items-center gap-1.5 rounded-full border-2 border-black/10 px-3 py-1.5 text-xs font-bold has-[:checked]:border-brand has-[:checked]:bg-brand-light/40"
+            >
+              <input type="radio" name="type" value={t} defaultChecked={i === 0} className="h-3 w-3 accent-brand" />
+              {TYPE_LABEL[t]}
+            </label>
+          ))}
+        </div>
         <button type="submit" disabled={creating} className="btn-primary self-start">
           {creating ? "Creando..." : "Crear"}
         </button>
@@ -76,8 +96,21 @@ function HasHousehold({ household, currentUserId }: { household: HouseholdInfo; 
   const [isLeaving, startLeave] = useTransition();
   const [removingId, setRemovingId] = useState<string | null>(null);
   const [removeError, setRemoveError] = useState<string | null>(null);
+  const [isSettingType, startSetType] = useTransition();
+  const [typeError, setTypeError] = useState<string | null>(null);
 
   const isCreator = household.createdBy === currentUserId;
+
+  function handleSetType(type: HouseholdType) {
+    if (type === household.type) return;
+    setTypeError(null);
+    startSetType(async () => {
+      const fd = new FormData();
+      fd.set("type", type);
+      const result = await setHouseholdType(fd);
+      if (result && "error" in result) setTypeError(result.error);
+    });
+  }
 
   async function handleRemove(memberId: string) {
     if (!confirm("¿Quitar a esta persona de la cuenta familiar?")) return;
@@ -107,6 +140,34 @@ function HasHousehold({ household, currentUserId }: { household: HouseholdInfo; 
           <p className="w-full text-sm font-semibold text-berry-text">{renameState.error}</p>
         )}
       </form>
+
+      <div className="flex flex-col gap-1.5">
+        <p className="text-xs font-bold text-ink-soft">Tipo de cuenta</p>
+        <div className="flex flex-wrap gap-1.5">
+          {HOUSEHOLD_TYPES.map((t) => (
+            <button
+              key={t}
+              type="button"
+              disabled={!isCreator || isSettingType}
+              onClick={() => handleSetType(t)}
+              className={`rounded-full border-2 px-3 py-1.5 text-xs font-bold disabled:opacity-60 ${
+                household.type === t ? "border-brand bg-brand-light/40" : "border-black/10"
+              }`}
+            >
+              {TYPE_LABEL[t]}
+            </button>
+          ))}
+        </div>
+        {!isCreator && (
+          <p className="text-xs text-ink-soft">Solo quien creó la cuenta puede cambiar el tipo.</p>
+        )}
+        {household.type === "familia" ? (
+          <p className="text-xs text-ink-soft">En cuentas &quot;Familia&quot; solo quien la creó confirma pedidos.</p>
+        ) : (
+          <p className="text-xs text-ink-soft">Cualquier integrante puede confirmar pedidos.</p>
+        )}
+        {typeError && <p className="text-sm font-semibold text-berry-text">{typeError}</p>}
+      </div>
 
       <div className="flex items-center justify-between gap-3 rounded-2xl bg-black/[0.03] px-4 py-3">
         <div>
@@ -151,7 +212,9 @@ function HasHousehold({ household, currentUserId }: { household: HouseholdInfo; 
               <span className="font-bold">
                 {m.name ?? m.email}
                 {m.id === household.createdBy && (
-                  <span className="ml-2 text-xs font-normal text-ink-soft">(creó la cuenta)</span>
+                  <span className="ml-2 rounded-full bg-mint-light px-2 py-0.5 text-[10px] font-extrabold uppercase text-mint-text">
+                    Admin
+                  </span>
                 )}
                 {m.personalityTags[0] && (
                   <span className="ml-2 text-xs font-normal text-ink-soft">

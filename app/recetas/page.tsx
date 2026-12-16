@@ -5,13 +5,7 @@ import { getRecipeRecommendations } from "@/lib/actions/recipes";
 import { listRecipeCategories } from "@/lib/actions/categories";
 import AddRecipeFab from "@/components/AddRecipeFab";
 import IngredientSearch from "@/components/IngredientSearch";
-
-const BAND_BY_CATEGORY: Record<string, { bg: string; dark?: boolean }> = {
-  Desayunos: { bg: "#e3a157" },
-  Comidas: { bg: "#8a4fe8" },
-  Cenas: { bg: "#5b2366" },
-  Snacks: { bg: "#b7d1ea", dark: true },
-};
+import RecipeSearchGrid from "@/components/RecipeSearchGrid";
 
 export default async function RecetasPage({
   searchParams,
@@ -62,35 +56,7 @@ export default async function RecetasPage({
         ))}
       </div>
 
-      <section className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
-        {filtered.map((r) => {
-          const categoryName = r.recipeCategoryId ? categoryNameById.get(r.recipeCategoryId) : undefined;
-          const band = (categoryName && BAND_BY_CATEGORY[categoryName]) || { bg: "#e9e1f4", dark: true };
-          const complete = r.totalCount > 0 && r.haveCount === r.totalCount;
-          return (
-            <Link
-              key={r.id}
-              href={`/recetas/${r.id}`}
-              className="card flex flex-col gap-0 overflow-hidden !p-0 transition hover:-translate-y-0.5"
-            >
-              <div
-                className={`flex h-20 items-center justify-center text-3xl ${band.dark ? "text-ink" : "text-white"}`}
-                style={{ background: band.bg }}
-              >
-                {r.recipeCategoryEmoji ?? "🍽️"}
-              </div>
-              <div className="flex flex-1 flex-col gap-1 p-4">
-                {categoryName && <div className="text-xs text-ink-soft">{categoryName.replace(/s$/, "")}</div>}
-                <div className="text-sm font-bold leading-tight">{r.name}</div>
-                <span className={`mt-1 self-start ${complete ? "badge-mint" : "badge-sun"}`}>
-                  {r.haveCount} de {r.totalCount} ingredientes
-                </span>
-              </div>
-            </Link>
-          );
-        })}
-        {filtered.length === 0 && <p className="text-sm text-ink-soft">No hay recetas en esta categoría todavía.</p>}
-      </section>
+      <RecipeSearchGrid recipes={filtered} categoryNameById={Object.fromEntries(categoryNameById)} />
     </div>
   );
 }

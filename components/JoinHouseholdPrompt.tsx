@@ -10,7 +10,7 @@ export default function JoinHouseholdPrompt({ initialCode }: { initialCode: stri
   const router = useRouter();
   const [state, formAction, joining] = useActionState<State, FormData>(async (_prev, fd) => {
     const result = await joinHousehold(fd);
-    if (result && "success" in result) router.push("/ajustes");
+    if (result && "success" in result) router.push("/familia");
     return result ?? null;
   }, null);
 

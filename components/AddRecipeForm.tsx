@@ -45,6 +45,7 @@ export default function AddRecipeForm({ categories }: { categories: RecipeCatego
   const [newCategoryName, setNewCategoryName] = useState("");
   const [showNewCategory, setShowNewCategory] = useState(false);
   const [servings, setServings] = useState(4);
+  const [prepMinutes, setPrepMinutes] = useState<number | "">("");
   const [instructions, setInstructions] = useState("");
   const [rows, setRows] = useState<IngredientRow[]>([{ productName: "", unit: "pza", quantity: 1 }]);
   const [tags, setTags] = useState<string[]>([]);
@@ -139,12 +140,14 @@ export default function AddRecipeForm({ categories }: { categories: RecipeCatego
           mealType,
           recipeCategoryId: categoryId || undefined,
           servings,
+          prepMinutes: prepMinutes === "" ? undefined : prepMinutes,
           instructions,
           tags,
           ingredients: rows,
         });
         setMessage("Receta guardada. 🎉");
         setName("");
+        setPrepMinutes("");
         setInstructions("");
         setRows([{ productName: "", unit: "pza", quantity: 1 }]);
         setShowNewCategory(false);
@@ -285,6 +288,19 @@ export default function AddRecipeForm({ categories }: { categories: RecipeCatego
           className="input w-20"
         />
         <span className="text-xs text-ink-soft">las escalamos solas al usarla en tu semana</span>
+      </div>
+
+      <div className="flex items-center gap-2">
+        <label className="text-sm font-semibold text-ink-soft">Minutos para prepararla</label>
+        <input
+          type="number"
+          min={1}
+          placeholder="Opcional"
+          value={prepMinutes}
+          onChange={(e) => setPrepMinutes(e.target.value === "" ? "" : Number(e.target.value))}
+          className="input w-24"
+        />
+        <span className="text-xs text-ink-soft">para el filtro &quot;Rápidas&quot; en ¿Qué cenan?</span>
       </div>
 
       <div className="flex flex-col gap-2">

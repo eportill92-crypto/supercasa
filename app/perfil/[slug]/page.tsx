@@ -9,6 +9,7 @@ import { personalityTagEmoji, personalityTagLabel } from "@/lib/personality-tags
 import Avatar from "@/components/Avatar";
 import TastelistCover from "@/components/TastelistCover";
 import CopyLinkButton from "@/components/CopyLinkButton";
+import FollowButton from "@/components/FollowButton";
 
 type Params = { slug: string };
 
@@ -61,21 +62,34 @@ export default async function ProfilePage({ params }: { params: Promise<Params> 
       <div className="flex flex-wrap items-start gap-4">
         <Avatar name={profile.name} email={profile.email} color={profile.profileColor} size="md" className="!h-20 !w-20 !text-3xl" />
         <div className="flex-1">
-          <h1 className="font-logo text-3xl font-bold">{profile.name}</h1>
-          {profile.bio && <p className="mt-1 max-w-lg text-sm text-ink-soft">{profile.bio}</p>}
-          {(profile.personalityTags.length > 0 || profile.customTags.length > 0) && (
-            <div className="mt-2 flex flex-wrap gap-1.5">
-              {profile.personalityTags.map((t) => (
-                <span key={t} className="badge-grape">
-                  {personalityTagEmoji(t)} {personalityTagLabel(t)}
-                </span>
-              ))}
-              {profile.customTags.map((t) => (
-                <span key={t} className="badge-grape">
-                  {t}
-                </span>
-              ))}
-            </div>
+          <h1 className="flex items-center gap-2 font-logo text-3xl font-bold">
+            {profile.name}
+            {profile.isPrivate && <span className="text-sm font-normal text-ink-soft">🔒 Privada</span>}
+          </h1>
+          <div className="mt-1 flex items-center gap-3 text-sm font-bold text-ink-soft">
+            <span>{profile.followerCount} seguidores</span>
+            <span>{profile.followingCount} siguiendo</span>
+          </div>
+          {profile.canViewContent ? (
+            <>
+              {profile.bio && <p className="mt-1 max-w-lg text-sm text-ink-soft">{profile.bio}</p>}
+              {(profile.personalityTags.length > 0 || profile.customTags.length > 0) && (
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  {profile.personalityTags.map((t) => (
+                    <span key={t} className="badge-grape">
+                      {personalityTagEmoji(t)} {personalityTagLabel(t)}
+                    </span>
+                  ))}
+                  {profile.customTags.map((t) => (
+                    <span key={t} className="badge-grape">
+                      {t}
+                    </span>
+                  ))}
+                </div>
+              )}
+            </>
+          ) : (
+            <p className="mt-1 text-sm text-ink-soft">Síguela para ver su bio y sus Tastelists.</p>
           )}
         </div>
         {profile.isMe ? (
@@ -86,36 +100,41 @@ export default async function ProfilePage({ params }: { params: Promise<Params> 
             </Link>
           </div>
         ) : (
-          <CopyLinkButton path={`/perfil/${slug}`} />
+          <div className="flex shrink-0 items-center gap-2">
+            <CopyLinkButton path={`/perfil/${slug}`} />
+            <FollowButton targetUserId={profile.id} initialStatus={profile.followStatus === "self" ? "none" : profile.followStatus} />
+          </div>
         )}
       </div>
 
-      <section>
-        <h2 className="mb-2 font-logo text-lg font-bold">Tastelists públicas</h2>
-        {profile.publicTastelists.length === 0 ? (
-          <p className="text-sm text-ink-soft">
-            {profile.isMe ? "Aún no tienes ninguna Tastelist pública." : "Todavía no tiene Tastelists públicas."}
-          </p>
-        ) : (
-          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
-            {profile.publicTastelists.map((t) => (
-              <Link
-                key={t.shareSlug}
-                href={`/tastelists/${t.shareSlug}`}
-                className="card flex flex-col items-center gap-2 text-center transition hover:-translate-y-0.5"
-              >
-                <TastelistCover emoji={t.coverEmoji} color={t.coverColor} size="md" />
-                <div>
-                  <div className="text-sm font-bold leading-tight">{t.name}</div>
-                  <div className="text-xs text-ink-soft">
-                    {t.itemCount} receta{t.itemCount === 1 ? "" : "s"} · {t.followerCount} siguiendo
+      {profile.canViewContent && (
+        <section>
+          <h2 className="mb-2 font-logo text-lg font-bold">Tastelists públicas</h2>
+          {profile.publicTastelists.length === 0 ? (
+            <p className="text-sm text-ink-soft">
+              {profile.isMe ? "Aún no tienes ninguna Tastelist pública." : "Todavía no tiene Tastelists públicas."}
+            </p>
+          ) : (
+            <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
+              {profile.publicTastelists.map((t) => (
+                <Link
+                  key={t.shareSlug}
+                  href={`/tastelists/${t.shareSlug}`}
+                  className="card flex flex-col items-center gap-2 text-center transition hover:-translate-y-0.5"
+                >
+                  <TastelistCover emoji={t.coverEmoji} color={t.coverColor} size="md" />
+                  <div>
+                    <div className="text-sm font-bold leading-tight">{t.name}</div>
+                    <div className="text-xs text-ink-soft">
+                      {t.itemCount} receta{t.itemCount === 1 ? "" : "s"} · {t.followerCount} siguiendo
+                    </div>
                   </div>
-                </div>
-              </Link>
-            ))}
-          </div>
-        )}
-      </section>
+                </Link>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
     </div>
   );
 }

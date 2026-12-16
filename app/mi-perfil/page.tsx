@@ -3,13 +3,20 @@ export const dynamic = "force-dynamic";
 import Link from "next/link";
 import { getProfile, updateProfileAction, hasLacomerCredentials } from "@/lib/actions/settings";
 import { getMyProfile } from "@/lib/actions/profile";
+import { listPendingFollowRequests } from "@/lib/actions/follows";
 import { logoutAction } from "@/lib/actions/auth";
 import Avatar from "@/components/Avatar";
 import CopyLinkButton from "@/components/CopyLinkButton";
 import ProfileTagsForm from "@/components/ProfileTagsForm";
+import PrivacyToggle from "@/components/PrivacyToggle";
 
 export default async function MiPerfilPage() {
-  const [profile, { configured }, myProfile] = await Promise.all([getProfile(), hasLacomerCredentials(), getMyProfile()]);
+  const [profile, { configured }, myProfile, pendingRequests] = await Promise.all([
+    getProfile(),
+    hasLacomerCredentials(),
+    getMyProfile(),
+    listPendingFollowRequests(),
+  ]);
 
   return (
     <div className="flex flex-col gap-6">
@@ -72,7 +79,35 @@ export default async function MiPerfilPage() {
           </div>
         </section>
 
+        <section className="card lg:col-span-2">
+          <h2 className="font-logo text-lg font-bold">Privacidad</h2>
+          <div className="mt-3">
+            <PrivacyToggle initialIsPrivate={myProfile.isPrivate} />
+          </div>
+        </section>
+
         <section className="card flex flex-col divide-y divide-black/5 !p-0">
+          <Link href="/personas" className="flex items-center gap-3 px-5 py-4">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-light text-xl">🔎</span>
+            <span className="flex-1">
+              <span className="block font-bold text-ink">Buscar personas</span>
+              <span className="block text-xs text-ink-soft">Sigue a quien quieras</span>
+            </span>
+            <span aria-hidden className="text-ink-soft">›</span>
+          </Link>
+          <Link href="/solicitudes" className="flex items-center gap-3 px-5 py-4">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-light text-xl">👋</span>
+            <span className="flex-1">
+              <span className="block font-bold text-ink">Solicitudes de seguimiento</span>
+              <span className="block text-xs text-ink-soft">Quién quiere seguirte</span>
+            </span>
+            {pendingRequests.length > 0 && (
+              <span className="rounded-full bg-brand px-2 py-0.5 text-xs font-extrabold text-white">
+                {pendingRequests.length}
+              </span>
+            )}
+            <span aria-hidden className="text-ink-soft">›</span>
+          </Link>
           <Link href="/mis-supers" className="flex items-center gap-3 px-5 py-4">
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-light text-xl">🏬</span>
             <span className="flex-1">
@@ -81,11 +116,27 @@ export default async function MiPerfilPage() {
             </span>
             <span aria-hidden className="text-ink-soft">›</span>
           </Link>
-          <Link href="/ajustes" className="flex items-center gap-3 px-5 py-4">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-light text-xl">⚙️</span>
+          <Link href="/familia" className="flex items-center gap-3 px-5 py-4">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-light text-xl">🏠</span>
             <span className="flex-1">
-              <span className="block font-bold text-ink">Ajustes</span>
-              <span className="block text-xs text-ink-soft">Pago, dirección y contraseña</span>
+              <span className="block font-bold text-ink">Cuenta familiar</span>
+              <span className="block text-xs text-ink-soft">Comparte tu súper con tu hogar</span>
+            </span>
+            <span aria-hidden className="text-ink-soft">›</span>
+          </Link>
+          <Link href="/direccion-y-pago" className="flex items-center gap-3 px-5 py-4">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-light text-xl">📍</span>
+            <span className="flex-1">
+              <span className="block font-bold text-ink">Dirección y pago</span>
+              <span className="block text-xs text-ink-soft">Entrega, forma de pago y pedido automático</span>
+            </span>
+            <span aria-hidden className="text-ink-soft">›</span>
+          </Link>
+          <Link href="/seguridad" className="flex items-center gap-3 px-5 py-4">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-light text-xl">🔒</span>
+            <span className="flex-1">
+              <span className="block font-bold text-ink">Contraseña y seguridad</span>
+              <span className="block text-xs text-ink-soft">Cómo inicias sesión</span>
             </span>
             <span aria-hidden className="text-ink-soft">›</span>
           </Link>

@@ -18,6 +18,7 @@ export async function getMyProfile() {
       customTags: true,
       profileColor: true,
       profileSlug: true,
+      isPrivate: true,
     },
   });
   return user;
@@ -50,9 +51,9 @@ export async function updateProfileDetails(formData: FormData) {
   revalidatePath("/mi-perfil");
 }
 
-// Vista previa sin sesión — solo para el Open Graph del link al compartirlo. El perfil
-// siempre es público por link (no hay interruptor privado/público, a diferencia de las
-// Tastelists): cualquier cuenta tiene un profileSlug y puede previsualizarse.
+// Vista previa sin sesión — solo para el Open Graph del link al compartirlo. Se ve siempre
+// (nombre/bio/color), aunque la cuenta sea privada — es solo lo que aparece en la tarjeta de
+// vista previa al compartir el link, no el perfil completo.
 export async function getProfilePreview(slug: string) {
   const user = await prisma.user.findUnique({
     where: { profileSlug: slug },
@@ -79,6 +80,7 @@ export async function getProfileDetail(slug: string) {
       personalityTags: true,
       customTags: true,
       profileColor: true,
+      isPrivate: true,
       tastelists: {
         where: { visibility: "publica" },
         orderBy: { updatedAt: "desc" },
@@ -94,21 +96,52 @@ export async function getProfileDetail(slug: string) {
   });
   if (!user) return null;
 
+  const isMe = user.id === viewerId;
+  const [followCounts, follow] = await Promise.all([
+    Promise.all([
+      prisma.follow.count({ where: { followingId: user.id, status: "accepted" } }),
+      prisma.follow.count({ where: { followerId: user.id, status: "accepted" } }),
+    ]),
+    isMe
+      ? null
+      : prisma.follow.findUnique({ where: { followerId_followingId: { followerId: viewerId, followingId: user.id } } }),
+  ]);
+  const [followerCount, followingCount] = followCounts;
+
+  // Privada: solo yo mismo, o alguien que ya sigo-aprobado, ve el contenido completo. Nadie
+  // más ve bio/tags/Tastelists — solo que existe y que es privada.
+  const canViewContent = isMe || !user.isPrivate || follow?.status === "accepted";
+  const followStatus: "self" | "none" | "pending" | "accepted" = isMe
+    ? "self"
+    : follow
+      ? follow.status === "pending"
+        ? "pending"
+        : "accepted"
+      : "none";
+
   return {
-    isMe: user.id === viewerId,
+    id: user.id,
+    isMe,
+    isPrivate: user.isPrivate,
+    canViewContent,
+    followStatus,
+    followerCount,
+    followingCount,
     name: user.name ?? user.email.split("@")[0],
     email: user.email,
-    bio: user.bio,
-    personalityTags: user.personalityTags,
-    customTags: user.customTags,
+    bio: canViewContent ? user.bio : null,
+    personalityTags: canViewContent ? user.personalityTags : [],
+    customTags: canViewContent ? user.customTags : [],
     profileColor: user.profileColor,
-    publicTastelists: user.tastelists.map((t) => ({
-      shareSlug: t.shareSlug,
-      name: t.name,
-      coverEmoji: t.coverEmoji,
-      coverColor: t.coverColor,
-      itemCount: t._count.items,
-      followerCount: t._count.followers,
-    })),
+    publicTastelists: canViewContent
+      ? user.tastelists.map((t) => ({
+          shareSlug: t.shareSlug,
+          name: t.name,
+          coverEmoji: t.coverEmoji,
+          coverColor: t.coverColor,
+          itemCount: t._count.items,
+          followerCount: t._count.followers,
+        }))
+      : [],
   };
 }

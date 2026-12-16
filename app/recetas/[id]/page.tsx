@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { getRecipeRecommendations, deleteRecipe, updateRecipeServings } from "@/lib/actions/recipes";
 import { listMyTastelists, addRecipeToTastelist } from "@/lib/actions/tastelists";
 import AddMissingButton from "@/components/RecipeActions";
+import AddToWeekButton from "@/components/AddToWeekButton";
 
 const BAND_BY_CATEGORY: Record<string, { bg: string; dark?: boolean }> = {
   Desayunos: { bg: "#e3a157" },
@@ -129,6 +130,8 @@ export default async function RecipeDetailPage({ params }: { params: Promise<{ i
           </div>
         </section>
       </div>
+
+      <AddToWeekButton recipeId={r.id} defaultServings={r.servings} />
 
       {myTastelists.length > 0 ? (
         <form action={addRecipeToTastelist} className="card flex flex-wrap items-center gap-2">

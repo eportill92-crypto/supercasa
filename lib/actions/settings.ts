@@ -57,7 +57,7 @@ export async function changePasswordAction(formData: FormData): Promise<ChangePa
 
   const passwordHash = await bcrypt.hash(newPassword, 12);
   await prisma.user.update({ where: { id: userId }, data: { passwordHash } });
-  revalidatePath("/ajustes");
+  revalidatePath("/seguridad");
   return {
     success: user?.passwordHash
       ? "Contraseña actualizada."
@@ -137,7 +137,7 @@ export async function saveDeliveryAddress(formData: FormData) {
     });
   }
 
-  revalidatePath("/ajustes");
+  revalidatePath("/direccion-y-pago");
 }
 
 export async function getDefaultAddress() {
@@ -158,7 +158,7 @@ export async function setAutoOrderEnabled(formData: FormData) {
   const userId = await requireUserId();
   const enabled = formData.get("autoOrderEnabled") === "on";
   await prisma.user.update({ where: { id: userId }, data: { autoOrderEnabled: enabled } });
-  revalidatePath("/ajustes");
+  revalidatePath("/direccion-y-pago");
 }
 
 // Con qué pagar en el checkout de La Comer (Efectivo / Visa-Mastercard / American Express) —
@@ -178,5 +178,5 @@ export async function setPreferredPaymentMethod(formData: FormData) {
     throw new Error("Método de pago inválido");
   }
   await prisma.user.update({ where: { id: userId }, data: { preferredPaymentMethod: value } });
-  revalidatePath("/ajustes");
+  revalidatePath("/direccion-y-pago");
 }

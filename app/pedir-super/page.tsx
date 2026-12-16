@@ -2,12 +2,18 @@ export const dynamic = "force-dynamic";
 
 import Link from "next/link";
 import { listProductsGroupedByCategory, createProductCategoryAction } from "@/lib/actions/categories";
-import { addExistingProductToList, computeShoppingList } from "@/lib/actions/shopping-list";
+import { addExistingProductToList, computeShoppingList, getFrequentlyOrderedProducts } from "@/lib/actions/shopping-list";
+import ProductSearchBar from "@/components/ProductSearchBar";
 
 export default async function PedirSuperPage() {
-  const [groups, shoppingList] = await Promise.all([listProductsGroupedByCategory(), computeShoppingList()]);
+  const [groups, shoppingList, frequentProducts] = await Promise.all([
+    listProductsGroupedByCategory(),
+    computeShoppingList(),
+    getFrequentlyOrderedProducts(),
+  ]);
 
   const suggested = shoppingList.filter((r) => r.reason !== "agregado_manual");
+  const allProducts = groups.flatMap((g) => g.products.map((p) => ({ id: p.id, name: p.name, brand: p.brand, unit: p.unit })));
 
   return (
     <div className="flex flex-col gap-8 pb-20">
@@ -15,6 +21,8 @@ export default async function PedirSuperPage() {
         <h1 className="font-logo text-3xl font-bold">Pedir el súper</h1>
         <p className="mt-1 text-sm text-ink-soft">Arma tu pedido por categoría. Lo que agregues aquí se suma a tu lista.</p>
       </div>
+
+      <ProductSearchBar products={allProducts} />
 
       <Link
         href="/basicos-hogar"
@@ -44,6 +52,26 @@ export default async function PedirSuperPage() {
                   className="rounded-full border-2 border-black/10 bg-white px-3.5 py-1.5 text-xs font-bold text-ink"
                 >
                   {row.name} <span className="font-black text-brand">+</span>
+                </button>
+              </form>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {frequentProducts.length > 0 && (
+        <section>
+          <h2 className="mb-2 text-xs font-extrabold uppercase tracking-wide text-ink-soft">Lo pides seguido</h2>
+          <div className="flex flex-wrap gap-2">
+            {frequentProducts.map((p) => (
+              <form key={p.productId} action={addExistingProductToList}>
+                <input type="hidden" name="productId" value={p.productId} />
+                <input type="hidden" name="quantity" value={1} />
+                <button
+                  type="submit"
+                  className="rounded-full border-2 border-black/10 bg-white px-3.5 py-1.5 text-xs font-bold text-ink"
+                >
+                  {p.name} <span className="font-black text-brand">+</span>
                 </button>
               </form>
             ))}

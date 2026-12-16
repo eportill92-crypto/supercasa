@@ -42,7 +42,7 @@ export default function BottomTabBar() {
         key={tab.href}
         href={tab.href}
         className={`flex flex-1 flex-col items-center gap-0.5 py-2.5 text-[11px] font-bold ${
-          active ? "text-brand" : "text-ink-soft"
+          active ? "text-lavender" : "text-white"
         }`}
       >
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -53,23 +53,15 @@ export default function BottomTabBar() {
     );
   }
 
-  const searchActive = pathname.startsWith("/buscar");
-
   return (
-    <nav className="fixed inset-x-0 bottom-0 z-20 flex border-t border-black/10 bg-white pb-[env(safe-area-inset-bottom)] lg:hidden">
+    <nav className="fixed inset-x-0 bottom-0 z-20 flex bg-ink pb-[env(safe-area-inset-bottom)] lg:hidden">
       {renderTab(TABS[0])}
       {renderTab(TABS[1])}
       <Link
         href="/buscar"
-        className={`flex flex-1 flex-col items-center gap-0.5 py-2.5 text-[11px] font-bold ${
-          searchActive ? "text-brand" : "text-ink-soft"
-        }`}
+        className="flex flex-1 flex-col items-center gap-0.5 py-2.5 text-[11px] font-bold text-white"
       >
-        <span
-          className={`-mt-6 flex h-14 w-14 items-center justify-center rounded-full text-white shadow-lg ring-4 ring-white transition ${
-            searchActive ? "bg-brand-dark" : "bg-brand"
-          }`}
-        >
+        <span className="-mt-6 flex h-14 w-14 items-center justify-center rounded-full bg-mint text-white shadow-lg transition">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
             <circle cx="11" cy="11" r="7" />
             <path d="m20 20-3.5-3.5" />

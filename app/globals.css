@@ -37,6 +37,9 @@
   --color-mint-light: #b7d1ea;
   --color-mint-text: #5b2366;
 
+  /* Lavanda: solo para el estado activo de la barra inferior (fondo oscuro ink). */
+  --color-lavender: #c9b2f5;
+
   --color-grape: #5b2366;
   --color-grape-dark: #2a1422;
   --color-grape-light: #e9e1f4;

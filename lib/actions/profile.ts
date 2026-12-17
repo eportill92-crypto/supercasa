@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { requireUserId } from "@/lib/session";
 import { isPersonalityTag } from "@/lib/personality-tags";
 import { isTastelistCoverColor } from "@/lib/tastelist-colors";
+import { isValidUsername, normalizeUsername } from "@/lib/username";
 
 export async function getMyProfile() {
   const userId = await requireUserId();
@@ -49,6 +50,32 @@ export async function updateProfileDetails(formData: FormData) {
   });
 
   revalidatePath("/mi-perfil");
+}
+
+// El @usuario es único (constraint en la BD) pero sí se puede cambiar cuando se quiera —
+// se valida formato aquí y unicidad con un findUnique antes del update (más el catch de
+// P2002 por si dos personas lo toman al mismo tiempo).
+export async function setUsername(formData: FormData) {
+  const userId = await requireUserId();
+  const username = normalizeUsername(String(formData.get("username") ?? ""));
+
+  if (!isValidUsername(username)) {
+    throw new Error("Usa entre 3 y 20 caracteres: minúsculas, números y guion bajo (_)");
+  }
+
+  const existing = await prisma.user.findUnique({ where: { profileSlug: username }, select: { id: true } });
+  if (existing && existing.id !== userId) {
+    throw new Error("Ese nombre de usuario ya está en uso");
+  }
+
+  try {
+    await prisma.user.update({ where: { id: userId }, data: { profileSlug: username } });
+  } catch {
+    throw new Error("Ese nombre de usuario ya está en uso");
+  }
+
+  revalidatePath("/mi-perfil");
+  revalidatePath(`/perfil/${username}`);
 }
 
 // Vista previa sin sesión — solo para el Open Graph del link al compartirlo. Se ve siempre

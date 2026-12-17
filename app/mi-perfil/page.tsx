@@ -9,6 +9,7 @@ import Avatar from "@/components/Avatar";
 import CopyLinkButton from "@/components/CopyLinkButton";
 import ProfileTagsForm from "@/components/ProfileTagsForm";
 import PrivacyToggle from "@/components/PrivacyToggle";
+import UsernameForm from "@/components/UsernameForm";
 
 export default async function MiPerfilPage() {
   const [profile, { configured }, myProfile, pendingRequests] = await Promise.all([
@@ -61,6 +62,12 @@ export default async function MiPerfilPage() {
               </button>
             </div>
           </form>
+          <div className="mt-4 border-t border-black/5 pt-4">
+            <label className="text-xs font-bold text-ink-soft">Nombre de usuario</label>
+            <div className="mt-1.5">
+              <UsernameForm initialUsername={myProfile.profileSlug} />
+            </div>
+          </div>
         </section>
 
         <section className="card lg:col-span-2">

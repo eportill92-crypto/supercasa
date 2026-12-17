@@ -6,20 +6,25 @@ import { saveHouseholdSize, completeOnboarding } from "@/lib/actions/onboarding"
 import { addManualShoppingItem } from "@/lib/actions/shopping-list";
 import { BASICS_HOGAR } from "@/lib/basics-hogar-seed";
 import { ChispaLogo } from "./ChispaLogo";
+import UsernameForm from "./UsernameForm";
 
 type StoreOption = { id: string; slug: string; name: string; colorHex: string; automated: boolean };
 type CategoryOption = { id: string; name: string };
 
-type Step = "bienvenida" | "cuantos" | "elegir" | "varios-info" | "credenciales" | "personas" | "arranque" | "cierre";
+type Step = "bienvenida" | "usuario" | "cuantos" | "elegir" | "varios-info" | "credenciales" | "personas" | "arranque" | "cierre";
+
+function baseOrder(multi: boolean): Step[] {
+  return ["bienvenida", "usuario", "cuantos", "elegir", ...(multi ? (["varios-info"] as Step[]) : []), "credenciales", "personas", "arranque", "cierre"];
+}
 
 function nextStep(current: Step, multi: boolean): Step {
-  const order: Step[] = ["bienvenida", "cuantos", "elegir", ...(multi ? (["varios-info"] as Step[]) : []), "credenciales", "personas", "arranque", "cierre"];
+  const order = baseOrder(multi);
   const idx = order.indexOf(current);
   return order[Math.min(idx + 1, order.length - 1)];
 }
 
 function prevStep(current: Step, multi: boolean): Step {
-  const order: Step[] = ["bienvenida", "cuantos", "elegir", ...(multi ? (["varios-info"] as Step[]) : []), "credenciales", "personas", "arranque", "cierre"];
+  const order = baseOrder(multi);
   const idx = order.indexOf(current);
   return order[Math.max(idx - 1, 0)];
 }
@@ -27,9 +32,11 @@ function prevStep(current: Step, multi: boolean): Step {
 export default function OnboardingWizard({
   stores,
   categories,
+  suggestedUsername,
 }: {
   stores: StoreOption[];
   categories: CategoryOption[];
+  suggestedUsername: string;
 }) {
   const [step, setStep] = useState<Step>("bienvenida");
   const [multi, setMulti] = useState(false);
@@ -40,10 +47,7 @@ export default function OnboardingWizard({
   const [credsMessage, setCredsMessage] = useState<string | null>(null);
 
   const categoryIdByName = useMemo(() => new Map(categories.map((c) => [c.name, c.id])), [categories]);
-  const order = useMemo(
-    () => ["bienvenida", "cuantos", "elegir", ...(multi ? (["varios-info"] as Step[]) : []), "credenciales", "personas", "arranque", "cierre"] as Step[],
-    [multi]
-  );
+  const order = useMemo(() => baseOrder(multi), [multi]);
   const stepIndex = order.indexOf(step);
   const lacomerSelected = selectedStores.some((id) => stores.find((s) => s.id === id)?.slug === "lacomer");
 
@@ -120,6 +124,20 @@ export default function OnboardingWizard({
               Lo hago después
             </button>
           </div>
+        </div>
+      )}
+
+      {step === "usuario" && (
+        <div className="card flex flex-col gap-4">
+          <h2 className="font-logo text-xl font-bold">Elige tu @usuario</h2>
+          <p className="text-sm text-ink-soft">
+            Así te encuentran tus amigos y familia. Es único — nadie más lo puede tener — y lo puedes cambiar cuando
+            quieras desde tu perfil.
+          </p>
+          <UsernameForm initialUsername={suggestedUsername} onSaved={() => go(1)} />
+          <button type="button" onClick={() => go(1)} className="self-start text-sm font-bold text-ink-soft underline">
+            Elegirlo después
+          </button>
         </div>
       )}
 
